@@ -1,0 +1,103 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { actions, useAppState } from "@/lib/nexhom/store";
+import { COUNTRY_CODES, REMINDER_OPTIONS } from "@/lib/nexhom/types";
+
+export const Route = createFileRoute("/ajustes")({
+  head: () => ({
+    meta: [
+      { title: "Ajustes · NEXHOM" },
+      { name: "description", content: "Recordatorios, mensajes de WhatsApp y datos de prueba." },
+      { property: "og:title", content: "Ajustes · NEXHOM" },
+      { property: "og:description", content: "Recordatorios, mensajes de WhatsApp y datos de prueba." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: SettingsPage,
+});
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border bg-card p-4 shadow-card">
+      <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function SettingsPage() {
+  const { settings, contacts } = useAppState();
+  const hasDemo = contacts.some((c) => c.isDemo);
+
+  const toggleOffset = (m: number, on: boolean) => {
+    const set = new Set(settings.offsets);
+    if (on) set.add(m); else set.delete(m);
+    actions.updateSettings({ offsets: [...set].sort((a, b) => b - a) });
+  };
+
+  const askPermission = async () => {
+    if (!("Notification" in window)) { toast.error("Este navegador no admite notificaciones."); return; }
+    const p = await Notification.requestPermission();
+    toast(p === "granted" ? "Notificaciones permitidas" : "Notificaciones bloqueadas en el navegador");
+  };
+
+  return (
+    <div className="space-y-4 px-4 pb-6 pt-6">
+      <h1 className="font-display text-2xl font-bold">Ajustes</h1>
+
+      <Card title="Recordatorios">
+        <div className="flex items-center justify-between gap-3 border-b pb-3">
+          <label htmlFor="rem-master" className="font-semibold">Activar recordatorios</label>
+          <Switch id="rem-master" checked={settings.remindersOn} onCheckedChange={(v) => actions.updateSettings({ remindersOn: v })} />
+        </div>
+        <div className={`divide-y ${settings.remindersOn ? "" : "opacity-50"}`}>
+          {REMINDER_OPTIONS.map((o) => (
+            <div key={o.minutes} className="flex items-center justify-between py-3">
+              <label htmlFor={`rem-${o.minutes}`}>{o.label}</label>
+              <Switch id={`rem-${o.minutes}`} disabled={!settings.remindersOn}
+                checked={settings.offsets.includes(o.minutes)} onCheckedChange={(v) => toggleOffset(o.minutes, v)} />
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Aplica a todas las gestiones. Los avisos llegan mientras la app esté abierta en el teléfono.
+        </p>
+        <button type="button" onClick={askPermission} className="mt-3 h-10 w-full rounded-xl border text-sm font-semibold">
+          Permitir notificaciones en este teléfono
+        </button>
+      </Card>
+
+      <Card title="Mensajes de WhatsApp">
+        <label className="text-sm font-semibold" htmlFor="wa1">Para contactos por contactar</label>
+        <textarea id="wa1" rows={3} value={settings.waTemplatePorContactar}
+          onChange={(e) => actions.updateSettings({ waTemplatePorContactar: e.target.value })}
+          className="mt-1 w-full rounded-xl border p-3 text-sm" />
+        <label className="mt-3 block text-sm font-semibold" htmlFor="wa2">Para clientes activos</label>
+        <textarea id="wa2" rows={3} value={settings.waTemplateActivo}
+          onChange={(e) => actions.updateSettings({ waTemplateActivo: e.target.value })}
+          className="mt-1 w-full rounded-xl border p-3 text-sm" />
+        <p className="mt-1 text-xs text-muted-foreground">Usa {"{nombre}"} para insertar el nombre del cliente.</p>
+      </Card>
+
+      <Card title="Indicativo por defecto">
+        <select aria-label="Indicativo por defecto" value={settings.defaultCountry}
+          onChange={(e) => actions.updateSettings({ defaultCountry: e.target.value })}
+          className="h-11 w-full rounded-xl border bg-card px-3">
+          {COUNTRY_CODES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+        </select>
+      </Card>
+
+      <Card title="Datos de prueba">
+        <div className="flex gap-2">
+          <button type="button" onClick={() => { actions.loadDemo(); toast.success("Datos de demostración cargados"); }}
+            className="h-10 flex-1 rounded-xl border text-sm font-semibold">Cargar datos de demostración</button>
+          <button type="button" disabled={!hasDemo} onClick={() => { actions.clearDemo(); toast("Datos de demostración borrados"); }}
+            className="h-10 flex-1 rounded-xl border text-sm font-semibold text-destructive disabled:opacity-40">Borrar datos de demostración</button>
+        </div>
+      </Card>
+      <p className="text-center text-xs text-muted-foreground">Tus datos se guardan solo en este dispositivo.</p>
+    </div>
+  );
+}
