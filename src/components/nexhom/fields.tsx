@@ -5,7 +5,7 @@ export const inputCls =
   "h-12 w-full rounded-xl border bg-card px-3 text-base outline-hidden focus:ring-2 focus:ring-ring";
 
 export function Field({ label, htmlFor, required, children, voice }: {
-  label: string; htmlFor: string; required?: boolean; children: React.ReactNode; voice?: (t: string) => void;
+  label: string; htmlFor: string; required?: boolean | undefined; children: React.ReactNode; voice?: (t: string) => void;
 }) {
   return (
     <div>

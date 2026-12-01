@@ -17,7 +17,7 @@ export function StatusBadge({ c }: { c: Contact }) {
 export function TypeBadge({ c }: { c: Contact }) {
   if (c.status !== "activo" || !c.clientType) return null;
   return (
-    <span className="rounded-full bg-primary/8 px-2 py-0.5 text-[11px] font-semibold text-primary">
+    <span className="inline-block rounded-full bg-primary/8 px-2 py-0.5 text-[11px] font-semibold text-primary">
       T{c.clientType} · {CLIENT_TYPE_LABELS[c.clientType]}
     </span>
   );

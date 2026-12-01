@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## NEXHOM rules
+- Data lives in localStorage via src/lib/nexhom/store.ts (useSyncExternalStore, empty server snapshot) — user asked for device-first persistence; model is ready to move to Cloud.
+- Business rules are pure functions in src/lib/nexhom/rules.ts with tests in src/test/nexhom-rules.test.ts — keeps validation testable.
+- Reminders run in-app (ReminderRunner) while open; no service worker — PWA is manifest-only to stay preview-safe.
