@@ -17,6 +17,16 @@ export interface Property {
   notes?: string | undefined;
 }
 
+export interface OwnedProperty extends Property {
+  id: string;
+}
+
+export interface AltPhone {
+  countryCode: string;
+  phone: string;
+  label?: string | undefined;
+}
+
 export interface LogEntry {
   id: string;
   createdAt: string; // ISO
@@ -37,8 +47,13 @@ export interface Contact {
   status: ContactStatus;
   clientType?: ClientType | undefined;
   discardReason?: string | undefined;
+  phoneLabel?: string | undefined;
+  altPhones?: AltPhone[] | undefined; // up to 2 extra
+  /** @deprecated legacy single property; read via contactProperties() */
   property?: Property | undefined;
+  properties?: OwnedProperty[] | undefined;
   linkedOwnerIds: string[];
+  linkedPropertyIds?: string[] | undefined;
   logs: LogEntry[];
   isDemo?: boolean | undefined;
 }
@@ -51,10 +66,26 @@ export interface Settings {
   waTemplateActivo: string;
 }
 
+export interface Account {
+  userId: string;
+  email: string;
+  fullName: string;
+  whatsapp: string;
+  planStatus: string; // trial | pro
+  planEndsAt: string; // ISO
+  isAdmin: boolean;
+  paymentUrl: string;
+  salesWhatsapp: string;
+}
+
 export interface AppState {
   contacts: Contact[];
   settings: Settings;
+  account: Account | null;
+  ready: boolean;
 }
+
+export const PHONE_LABELS = ["Personal", "Oficina", "Pareja/Socio", "Otro"];
 
 export const REMINDER_OPTIONS: { minutes: number; label: string }[] = [
   { minutes: 480, label: "8 horas antes" },

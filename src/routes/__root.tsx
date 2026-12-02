@@ -13,9 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { BottomNav } from "@/components/nexhom/BottomNav";
-import { QuickCapture } from "@/components/nexhom/QuickCapture";
-import { ReminderRunner } from "@/components/nexhom/ReminderRunner";
+import { supabase } from "@/integrations/supabase/client";
+import { resetStore } from "@/lib/nexhom/store";
 
 function NotFoundComponent() {
   return (
@@ -85,7 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0F172A" },
+      { name: "theme-color", content: "#FFFFFF" },
       { title: "NEXHOM · Agenda comercial inmobiliaria" },
       { name: "description", content: "Agenda, prospección y seguimiento de clientes para asesores inmobiliarios." },
       { name: "author", content: "Lovable" },
@@ -100,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" },
@@ -128,16 +127,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_OUT") resetStore();
+      void router.invalidate();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <div className="mx-auto min-h-screen max-w-md bg-background pb-28 shadow-card">
-        <Outlet />
-      </div>
-      <BottomNav />
-      <QuickCapture />
-      <ReminderRunner />
+      <Outlet />
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

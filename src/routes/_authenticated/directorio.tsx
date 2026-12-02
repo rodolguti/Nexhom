@@ -6,7 +6,7 @@ import { ContactCard } from "@/components/nexhom/ContactCard";
 import { CLIENT_TYPE_LABELS, STATUS_LABELS, type ClientType, type ContactStatus } from "@/lib/nexhom/types";
 import { cleanDigits } from "@/lib/nexhom/rules";
 
-export const Route = createFileRoute("/directorio")({
+export const Route = createFileRoute("/_authenticated/directorio")({
   head: () => ({
     meta: [
       { title: "Directorio · NEXHOM" },

@@ -1,4 +1,4 @@
-import type { Contact, Property } from "./types";
+import type { AltPhone, Contact, OwnedProperty, Property } from "./types";
 
 export function cleanDigits(s: string): string {
   return s.replace(/\D/g, "");
@@ -67,4 +67,39 @@ export function formatCOP(n: number | undefined): string {
 
 export function displayPhone(countryCode: string, phone: string): string {
   return `+${countryCode} ${cleanDigits(phone).replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3")}`;
+}
+
+
+
+export function fullNumber(countryCode: string, phone: string): string {
+  return cleanDigits(countryCode) + cleanDigits(phone);
+}
+
+export function allPhones(c: Contact): AltPhone[] {
+  return [{ countryCode: c.countryCode, phone: c.phone, label: c.phoneLabel }, ...(c.altPhones ?? [])].slice(0, 3);
+}
+
+export function phoneKeys(c: Contact): string[] {
+  return allPhones(c).map((p) => fullNumber(p.countryCode, p.phone)).filter((n) => n.length >= 8);
+}
+
+/** Finds another contact that already owns this number in any of its 3 phone slots. */
+export function findDuplicate(contacts: Contact[], countryCode: string, phone: string, exceptId?: string): Contact | undefined {
+  const key = fullNumber(countryCode, phone);
+  if (cleanDigits(phone).length < 7) return undefined;
+  return contacts.find((c) => c.id !== exceptId && phoneKeys(c).includes(key));
+}
+
+export function contactProperties(c: Contact): OwnedProperty[] {
+  if (c.properties) return c.properties;
+  if (c.property) return [{ ...c.property, id: `${c.id}-p0` }];
+  return [];
+}
+
+export function planDaysLeft(endsAt: string, now = new Date()): number {
+  return Math.max(0, Math.ceil((new Date(endsAt).getTime() - now.getTime()) / 86_400_000));
+}
+
+export function isPlanActive(endsAt: string | undefined, now = new Date()): boolean {
+  return !!endsAt && new Date(endsAt).getTime() > now.getTime();
 }

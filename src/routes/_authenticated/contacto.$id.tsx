@@ -14,7 +14,7 @@ import { Field, NumberField, Stepper, TextField, inputCls } from "@/components/n
 import { VoiceButton, appendText } from "@/components/nexhom/VoiceButton";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
-export const Route = createFileRoute("/contacto/$id")({
+export const Route = createFileRoute("/_authenticated/contacto/$id")({
   head: () => ({
     meta: [
       { title: "Ficha de contacto · NEXHOM" },

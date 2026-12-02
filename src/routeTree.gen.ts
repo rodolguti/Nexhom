@@ -10,63 +10,83 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AjustesRouteImport } from './routes/ajustes'
-import { Route as DirectorioRouteImport } from './routes/directorio'
-import { Route as ContactoIdRouteImport } from './routes/contacto.$id'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthenticatedAjustesRouteImport } from './routes/_authenticated/ajustes'
+import { Route as AuthenticatedDirectorioRouteImport } from './routes/_authenticated/directorio'
+import { Route as AuthenticatedHoyRouteImport } from './routes/_authenticated/hoy'
+import { Route as AuthenticatedContactoIdRouteImport } from './routes/_authenticated/contacto.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AjustesRoute = AjustesRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAjustesRoute = AuthenticatedAjustesRouteImport.update({
   id: '/ajustes',
   path: '/ajustes',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const DirectorioRoute = DirectorioRouteImport.update({
+const AuthenticatedDirectorioRoute = AuthenticatedDirectorioRouteImport.update({
   id: '/directorio',
   path: '/directorio',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ContactoIdRoute = ContactoIdRouteImport.update({
+const AuthenticatedHoyRoute = AuthenticatedHoyRouteImport.update({
+  id: '/hoy',
+  path: '/hoy',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedContactoIdRoute = AuthenticatedContactoIdRouteImport.update({
   id: '/contacto/$id',
   path: '/contacto/$id',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/ajustes': typeof AjustesRoute
-  '/directorio': typeof DirectorioRoute
-  '/contacto/$id': typeof ContactoIdRoute
+  '/ajustes': typeof AuthenticatedAjustesRoute
+  '/directorio': typeof AuthenticatedDirectorioRoute
+  '/hoy': typeof AuthenticatedHoyRoute
+  '/contacto/$id': typeof AuthenticatedContactoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/ajustes': typeof AjustesRoute
-  '/directorio': typeof DirectorioRoute
-  '/contacto/$id': typeof ContactoIdRoute
+  '/ajustes': typeof AuthenticatedAjustesRoute
+  '/directorio': typeof AuthenticatedDirectorioRoute
+  '/hoy': typeof AuthenticatedHoyRoute
+  '/contacto/$id': typeof AuthenticatedContactoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/ajustes': typeof AjustesRoute
-  '/directorio': typeof DirectorioRoute
-  '/contacto/$id': typeof ContactoIdRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/ajustes': typeof AuthenticatedAjustesRoute
+  '/_authenticated/directorio': typeof AuthenticatedDirectorioRoute
+  '/_authenticated/hoy': typeof AuthenticatedHoyRoute
+  '/_authenticated/contacto/$id': typeof AuthenticatedContactoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ajustes' | '/directorio' | '/contacto/$id'
+  fullPaths: '/' | '/ajustes' | '/directorio' | '/hoy' | '/contacto/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ajustes' | '/directorio' | '/contacto/$id'
-  id: '__root__' | '/' | '/ajustes' | '/directorio' | '/contacto/$id'
+  to: '/' | '/ajustes' | '/directorio' | '/hoy' | '/contacto/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/_authenticated/ajustes'
+    | '/_authenticated/directorio'
+    | '/_authenticated/hoy'
+    | '/_authenticated/contacto/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AjustesRoute: typeof AjustesRoute
-  DirectorioRoute: typeof DirectorioRoute
-  ContactoIdRoute: typeof ContactoIdRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -78,35 +98,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ajustes': {
-      id: '/ajustes'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/ajustes': {
+      id: '/_authenticated/ajustes'
       path: '/ajustes'
       fullPath: '/ajustes'
-      preLoaderRoute: typeof AjustesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedAjustesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/directorio': {
-      id: '/directorio'
+    '/_authenticated/directorio': {
+      id: '/_authenticated/directorio'
       path: '/directorio'
       fullPath: '/directorio'
-      preLoaderRoute: typeof DirectorioRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedDirectorioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/contacto/$id': {
-      id: '/contacto/$id'
+    '/_authenticated/hoy': {
+      id: '/_authenticated/hoy'
+      path: '/hoy'
+      fullPath: '/hoy'
+      preLoaderRoute: typeof AuthenticatedHoyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/contacto/$id': {
+      id: '/_authenticated/contacto/$id'
       path: '/contacto/$id'
       fullPath: '/contacto/$id'
-      preLoaderRoute: typeof ContactoIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedContactoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAjustesRoute: typeof AuthenticatedAjustesRoute
+  AuthenticatedDirectorioRoute: typeof AuthenticatedDirectorioRoute
+  AuthenticatedHoyRoute: typeof AuthenticatedHoyRoute
+  AuthenticatedContactoIdRoute: typeof AuthenticatedContactoIdRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAjustesRoute: AuthenticatedAjustesRoute,
+  AuthenticatedDirectorioRoute: AuthenticatedDirectorioRoute,
+  AuthenticatedHoyRoute: AuthenticatedHoyRoute,
+  AuthenticatedContactoIdRoute: AuthenticatedContactoIdRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AjustesRoute: AjustesRoute,
-  DirectorioRoute: DirectorioRoute,
-  ContactoIdRoute: ContactoIdRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

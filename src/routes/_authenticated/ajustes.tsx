@@ -4,7 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import { actions, useAppState } from "@/lib/nexhom/store";
 import { COUNTRY_CODES, REMINDER_OPTIONS } from "@/lib/nexhom/types";
 
-export const Route = createFileRoute("/ajustes")({
+export const Route = createFileRoute("/_authenticated/ajustes")({
   head: () => ({
     meta: [
       { title: "Ajustes · NEXHOM" },
