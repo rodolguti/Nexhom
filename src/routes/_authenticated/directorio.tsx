@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
 import { ContactCard } from "@/components/nexhom/ContactCard";
 import { CLIENT_TYPE_LABELS, STATUS_LABELS, type ClientType, type ContactStatus } from "@/lib/nexhom/types";
-import { cleanDigits } from "@/lib/nexhom/rules";
+import { cleanDigits, contactProperties, phoneKeys } from "@/lib/nexhom/rules";
 
 export const Route = createFileRoute("/_authenticated/directorio")({
   head: () => ({
@@ -40,9 +40,9 @@ function Directory() {
     if (status !== "todos" && c.status !== status) return false;
     if (type !== "todos" && c.clientType !== type) return false;
     if (ql) {
-      const hay = `${c.name ?? ""} ${c.note ?? ""} ${c.property?.neighborhood ?? ""}`.toLowerCase();
+      const hay = `${c.name ?? ""} ${c.note ?? ""} ${contactProperties(c).map((x) => x.neighborhood ?? "").join(" ")}`.toLowerCase();
       const d = cleanDigits(ql);
-      if (!hay.includes(ql) && !(d && c.phone.includes(d))) return false;
+      if (!hay.includes(ql) && !(d && phoneKeys(c).some((k) => k.includes(d)))) return false;
     }
     return true;
   });

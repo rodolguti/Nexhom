@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import type { Contact } from "@/lib/nexhom/types";
 import { CLIENT_TYPE_LABELS, OPERATION_LABELS, STATUS_LABELS } from "@/lib/nexhom/types";
-import { displayPhone, formatCOP } from "@/lib/nexhom/rules";
+import { contactProperties, displayPhone, formatCOP } from "@/lib/nexhom/rules";
 import { PhoneActions } from "./PhoneActions";
 
 export function StatusBadge({ c }: { c: Contact }) {
   const cls =
     c.status === "activo"
-      ? "bg-success/12 text-success"
+      ? "bg-primary/8 text-primary"
       : c.status === "descartado"
         ? "bg-muted text-muted-foreground"
         : "bg-warning/15 text-warning-ink";
@@ -17,7 +17,7 @@ export function StatusBadge({ c }: { c: Contact }) {
 export function TypeBadge({ c }: { c: Contact }) {
   if (c.status !== "activo" || !c.clientType) return null;
   return (
-    <span className="inline-block rounded-full bg-primary/8 px-2 py-0.5 text-[11px] font-semibold text-primary">
+    <span className="inline-block rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning-ink">
       T{c.clientType} · {CLIENT_TYPE_LABELS[c.clientType]}
     </span>
   );
@@ -47,7 +47,9 @@ export function ContactCard({ c }: { c: Contact }) {
   );
 }
 
-export function OwnerMiniCard({ c }: { c: Contact }) {
+export function OwnerMiniCard({ c, propertyIds }: { c: Contact; propertyIds?: string[] | undefined }) {
+  const all = contactProperties(c);
+  const props = propertyIds && propertyIds.length ? all.filter((p) => propertyIds.includes(p.id)) : all;
   return (
     <Link
       to="/contacto/$id"
@@ -56,14 +58,14 @@ export function OwnerMiniCard({ c }: { c: Contact }) {
     >
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold">{c.name || displayPhone(c.countryCode, c.phone)}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {c.property?.neighborhood || "Sin barrio"} · {c.property ? OPERATION_LABELS[c.property.operation] : "—"}
-        </p>
-        <p className="text-xs font-semibold text-primary">
-          {c.property?.saleValue !== undefined && formatCOP(c.property.saleValue)}
-          {c.property?.saleValue !== undefined && c.property?.rentValue !== undefined && " · "}
-          {c.property?.rentValue !== undefined && `${formatCOP(c.property.rentValue)}/mes`}
-        </p>
+        {props.length === 0 && <p className="text-xs text-muted-foreground">Sin inmuebles registrados</p>}
+        {props.map((p) => (
+          <p key={p.id} className="truncate text-xs text-muted-foreground">
+            <span className="font-semibold text-warning-ink">{OPERATION_LABELS[p.operation]}</span> · {p.neighborhood || "Sin barrio"}
+            {p.saleValue !== undefined && ` · ${formatCOP(p.saleValue)}`}
+            {p.rentValue !== undefined && ` · ${formatCOP(p.rentValue)}/mes`}
+          </p>
+        ))}
       </div>
       <PhoneActions contact={c} compact />
     </Link>

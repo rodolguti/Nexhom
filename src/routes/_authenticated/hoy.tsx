@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, CalendarCheck2, AlertTriangle } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
-import { nextAction, displayPhone } from "@/lib/nexhom/rules";
+import { nextAction, displayPhone, contactProperties } from "@/lib/nexhom/rules";
 import { PhoneActions } from "@/components/nexhom/PhoneActions";
 import { TypeBadge } from "@/components/nexhom/ContactCard";
 import { openQuickCapture } from "@/components/nexhom/QuickCapture";
@@ -46,9 +46,8 @@ function Today() {
 
   return (
     <div>
-      <header className="bg-primary px-5 pb-6 pt-8 text-primary-foreground">
-        <p className="font-display text-sm font-bold tracking-[0.3em] opacity-70">NEXHOM</p>
-        <h1 className="mt-2 font-display text-3xl font-bold capitalize">{dateLabel}</h1>
+      <header className="border-b bg-surface px-5 pb-5 pt-5">
+        <h1 className="font-display text-3xl font-bold capitalize">{dateLabel}</h1>
         <div className="mt-4 flex gap-3 text-sm">
           <Stat n={today.length} label="Hoy" />
           <Stat n={overdue.length} label="Atrasadas" warn={overdue.length > 0} />
@@ -58,7 +57,7 @@ function Today() {
 
       {contacts.length === 0 ? (
         <div className="px-5 py-16 text-center">
-          <div className="mx-auto grid size-20 place-items-center rounded-3xl bg-success/12 text-success">
+          <div className="mx-auto grid size-20 place-items-center rounded-3xl bg-warning/15 text-warning-ink">
             <CalendarCheck2 className="size-10" />
           </div>
           <h2 className="mt-6 font-display text-2xl font-bold">Bienvenido a NEXHOM</h2>
@@ -68,7 +67,7 @@ function Today() {
           <button
             type="button"
             onClick={openQuickCapture}
-            className="mt-8 inline-flex h-14 items-center gap-2 rounded-2xl bg-success px-6 text-base font-bold text-success-foreground shadow-fab"
+            className="mt-8 inline-flex h-14 items-center gap-2 rounded-2xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-fab"
           >
             <Plus className="size-5" /> Registrar primer número
           </button>
@@ -116,7 +115,7 @@ function Today() {
 
 function Stat({ n, label, warn }: { n: number; label: string; warn?: boolean }) {
   return (
-    <div className={`flex-1 rounded-xl px-3 py-2 ${warn ? "bg-warning text-warning-foreground" : "bg-primary-foreground/10"}`}>
+    <div className={`flex-1 rounded-xl px-3 py-2 ${warn ? "border border-warning bg-warning/15 text-warning-ink" : "border bg-card"}`}>
       <p className="font-display text-2xl font-bold">{n}</p>
       <p className="text-xs opacity-80">{label}</p>
     </div>
@@ -138,7 +137,7 @@ function AgendaCard({ item, late, showDate }: { item: Item; late?: boolean; show
   const { c, at, detail } = item;
   const time = at.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
   const day = at.toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
-  const owner = c.clientType === 1 ? c.property?.neighborhood : undefined;
+  const owner = c.clientType === 1 ? contactProperties(c).map((x) => x.neighborhood).filter(Boolean).join(", ") : undefined;
   return (
     <Link to="/contacto/$id" params={{ id: c.id }}
       className={`grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border bg-card p-4 shadow-card ${late ? "border-warning" : ""}`}>

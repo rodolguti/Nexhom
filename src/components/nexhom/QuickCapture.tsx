@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
 import { actions, useAppState } from "@/lib/nexhom/store";
 import { COUNTRY_CODES } from "@/lib/nexhom/types";
-import { cleanDigits } from "@/lib/nexhom/rules";
+import { cleanDigits, findDuplicate, displayPhone } from "@/lib/nexhom/rules";
 import { VoiceButton, appendText } from "./VoiceButton";
 
 let open = false;
@@ -30,12 +30,13 @@ function useOpen() {
 
 export function QuickCapture() {
   const isOpen = useOpen();
-  const { settings } = useAppState();
+  const { settings, contacts } = useAppState();
   const [cc, setCc] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const navigate = useNavigate();
   const country = cc ?? settings.defaultCountry;
+  const dup = findDuplicate(contacts, country, phone);
 
   const save = (goTo: boolean) => {
     const digits = cleanDigits(phone);
@@ -43,7 +44,12 @@ export function QuickCapture() {
       toast.error("Escribe un número válido");
       return;
     }
+    if (dup) {
+      toast.error("Ese número ya existe. Usa “Cargar datos existentes”.");
+      return;
+    }
     const id = actions.addContact({ countryCode: country, phone: digits, note: note.trim() });
+    if (!id) return;
     toast.success("Contacto guardado en Por contactar");
     setPhone("");
     setNote("");
@@ -81,6 +87,14 @@ export function QuickCapture() {
               className="h-14 min-w-0 flex-1 rounded-xl border bg-card px-4 font-mono text-xl tracking-wide outline-hidden focus:ring-2 focus:ring-ring"
             />
           </div>
+          {dup && (
+            <div role="alert" className="mt-3 rounded-xl border border-warning bg-warning/12 p-3 text-sm">
+              <p className="font-semibold text-warning-ink">Este número ya existe</p>
+              <p>Pertenece a <b>{dup.name || displayPhone(dup.countryCode, dup.phone)}</b>.</p>
+              <button type="button" onClick={() => { setPhone(""); setNote(""); setOpen(false); navigate({ to: "/contacto/$id", params: { id: dup.id } }); }}
+                className="mt-2 h-10 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground">Cargar datos existentes</button>
+            </div>
+          )}
           <div className="mt-4 flex items-center justify-between">
             <label className="text-xs font-semibold text-muted-foreground" htmlFor="qc-note">Nota rápida (opcional)</label>
             <VoiceButton
