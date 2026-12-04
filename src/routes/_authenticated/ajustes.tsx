@@ -1,7 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { PlanCard } from "@/components/nexhom/PlanCard";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { actions, useAppState } from "@/lib/nexhom/store";
+import { actions, resetStore, useAppState } from "@/lib/nexhom/store";
 import { COUNTRY_CODES, REMINDER_OPTIONS } from "@/lib/nexhom/types";
 
 export const Route = createFileRoute("/_authenticated/ajustes")({
@@ -20,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/ajustes")({
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-card">
+    <section className="rounded-2xl border bg-card p-4 ">
       <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">{title}</h2>
       {children}
     </section>
@@ -28,7 +31,16 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 function SettingsPage() {
-  const { settings, contacts } = useAppState();
+  const { settings, contacts, account } = useAppState();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    resetStore();
+    navigate({ to: "/auth", replace: true });
+  };
   const hasDemo = contacts.some((c) => c.isDemo);
 
   const toggleOffset = (m: number, on: boolean) => {
@@ -46,6 +58,15 @@ function SettingsPage() {
   return (
     <div className="space-y-4 px-4 pb-6 pt-6">
       <h1 className="font-display text-2xl font-bold">Ajustes</h1>
+      {account && (
+        <section className="rounded-2xl border bg-card p-4">
+          <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Perfil</h2>
+          <p className="font-semibold">{account.fullName || "Asesor"}</p>
+          <p className="text-sm text-muted-foreground">{account.email}{account.whatsapp ? ` · ${account.whatsapp}` : ""}</p>
+          {account.isAdmin && <Link to="/admin" className="mt-3 flex h-10 items-center justify-center rounded-xl border-2 border-warning text-sm font-bold text-primary">Panel de administrador</Link>}
+        </section>
+      )}
+      <PlanCard />
 
       <Card title="Recordatorios">
         <div className="flex items-center justify-between gap-3 border-b pb-3">
@@ -97,7 +118,8 @@ function SettingsPage() {
             className="h-10 flex-1 rounded-xl border text-sm font-semibold text-destructive disabled:opacity-40">Borrar datos de demostración</button>
         </div>
       </Card>
-      <p className="text-center text-xs text-muted-foreground">Tus datos se guardan solo en este dispositivo.</p>
+      <p className="text-center text-xs text-muted-foreground">Tus datos se guardan en tu cuenta y solo tú puedes verlos.</p>
+      <button type="button" onClick={signOut} className="mx-auto block py-2 text-sm font-semibold text-muted-foreground underline">Cerrar sesión</button>
     </div>
   );
 }

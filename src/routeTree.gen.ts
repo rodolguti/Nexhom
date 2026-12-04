@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAjustesRouteImport } from './routes/_authenticated/ajustes'
 import { Route as AuthenticatedDirectorioRouteImport } from './routes/_authenticated/directorio'
 import { Route as AuthenticatedHoyRouteImport } from './routes/_authenticated/hoy'
+import { Route as AuthenticatedReportesRouteImport } from './routes/_authenticated/reportes'
 import { Route as AuthenticatedContactoIdRouteImport } from './routes/_authenticated/contacto.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -46,6 +47,11 @@ const AuthenticatedHoyRoute = AuthenticatedHoyRouteImport.update({
   path: '/hoy',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedReportesRoute = AuthenticatedReportesRouteImport.update({
+  id: '/reportes',
+  path: '/reportes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedContactoIdRoute = AuthenticatedContactoIdRouteImport.update({
   id: '/contacto/$id',
   path: '/contacto/$id',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/ajustes': typeof AuthenticatedAjustesRoute
   '/directorio': typeof AuthenticatedDirectorioRoute
   '/hoy': typeof AuthenticatedHoyRoute
+  '/reportes': typeof AuthenticatedReportesRoute
   '/contacto/$id': typeof AuthenticatedContactoIdRoute
 }
 export interface FileRoutesByTo {
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/ajustes': typeof AuthenticatedAjustesRoute
   '/directorio': typeof AuthenticatedDirectorioRoute
   '/hoy': typeof AuthenticatedHoyRoute
+  '/reportes': typeof AuthenticatedReportesRoute
   '/contacto/$id': typeof AuthenticatedContactoIdRoute
 }
 export interface FileRoutesById {
@@ -76,14 +84,28 @@ export interface FileRoutesById {
   '/_authenticated/ajustes': typeof AuthenticatedAjustesRoute
   '/_authenticated/directorio': typeof AuthenticatedDirectorioRoute
   '/_authenticated/hoy': typeof AuthenticatedHoyRoute
+  '/_authenticated/reportes': typeof AuthenticatedReportesRoute
   '/_authenticated/contacto/$id': typeof AuthenticatedContactoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/ajustes' | '/directorio' | '/hoy' | '/contacto/$id'
+    | '/'
+    | '/auth'
+    | '/ajustes'
+    | '/directorio'
+    | '/hoy'
+    | '/reportes'
+    | '/contacto/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/ajustes' | '/directorio' | '/hoy' | '/contacto/$id'
+  to:
+    | '/'
+    | '/auth'
+    | '/ajustes'
+    | '/directorio'
+    | '/hoy'
+    | '/reportes'
+    | '/contacto/$id'
   id:
     | '__root__'
     | '/'
@@ -92,6 +114,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ajustes'
     | '/_authenticated/directorio'
     | '/_authenticated/hoy'
+    | '/_authenticated/reportes'
     | '/_authenticated/contacto/$id'
   fileRoutesById: FileRoutesById
 }
@@ -145,6 +168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHoyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/reportes': {
+      id: '/_authenticated/reportes'
+      path: '/reportes'
+      fullPath: '/reportes'
+      preLoaderRoute: typeof AuthenticatedReportesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/contacto/$id': {
       id: '/_authenticated/contacto/$id'
       path: '/contacto/$id'
@@ -159,6 +189,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAjustesRoute: typeof AuthenticatedAjustesRoute
   AuthenticatedDirectorioRoute: typeof AuthenticatedDirectorioRoute
   AuthenticatedHoyRoute: typeof AuthenticatedHoyRoute
+  AuthenticatedReportesRoute: typeof AuthenticatedReportesRoute
   AuthenticatedContactoIdRoute: typeof AuthenticatedContactoIdRoute
 }
 
@@ -166,6 +197,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAjustesRoute: AuthenticatedAjustesRoute,
   AuthenticatedDirectorioRoute: AuthenticatedDirectorioRoute,
   AuthenticatedHoyRoute: AuthenticatedHoyRoute,
+  AuthenticatedReportesRoute: AuthenticatedReportesRoute,
   AuthenticatedContactoIdRoute: AuthenticatedContactoIdRoute,
 }
 
