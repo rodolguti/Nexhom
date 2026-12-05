@@ -95,7 +95,7 @@ async function persist(c: Contact) {
   const { error } = await supabase.from("contacts").upsert({
     id: c.id,
     user_id: state.account.userId,
-    data: c as unknown as Json,
+    data: c as unknown as NonNullable<Json>,
     phones: phoneKeys(c),
     updated_at: c.updatedAt,
   });

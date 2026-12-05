@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## NEXHOM rules
-- Data lives in localStorage via src/lib/nexhom/store.ts (useSyncExternalStore, empty server snapshot) — user asked for device-first persistence; model is ready to move to Cloud.
+- Data lives in Lovable Cloud; src/lib/nexhom/store.ts keeps an in-memory cache (useSyncExternalStore) and upserts each contact as one jsonb row in public.contacts, with a phones[] column for duplicate lookup — keeps the client model flexible.
+- App pages live under src/routes/_authenticated (ssr:false gate); / redirects to /hoy — session is in localStorage.
+- Plan limits are enforced by RLS via has_active_plan(); codes are redeemed only through the redeem_code() security-definer RPC; admin is user_roles 'admin', auto-granted at signup when email matches app_config.admin_email.
 - Business rules are pure functions in src/lib/nexhom/rules.ts with tests in src/test/nexhom-rules.test.ts — keeps validation testable.
 - Reminders run in-app (ReminderRunner) while open; no service worker — PWA is manifest-only to stay preview-safe.
