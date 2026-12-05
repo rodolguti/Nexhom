@@ -61,6 +61,20 @@ function Block({ title, children, action }: { title: string; children: React.Rea
   );
 }
 
+function CatalogPicker({ label, value, options, onSelect }: { label: string; value: string; options: string[]; onSelect: (value: string | undefined) => void }) {
+  const [query, setQuery] = useState(value);
+  const [selected, setSelected] = useState(!!value);
+  const normalized = query.trim().toLocaleLowerCase();
+  const matches = normalized && !selected ? options.filter((option) => option.toLocaleLowerCase().includes(normalized)).slice(0, 8) : [];
+  return <div className="relative">
+    <label className="block text-sm font-semibold">{label}
+      <input value={query} onChange={(e) => { setQuery(e.target.value); setSelected(false); onSelect(undefined); }} className={`${inputCls} mt-1`} placeholder="Escribe para buscar y selecciona una opción" autoComplete="off" />
+    </label>
+    {matches.length > 0 && <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border bg-card p-1 shadow-lg">{matches.map((option) => <li key={option}><button type="button" onClick={() => { setQuery(option); setSelected(true); onSelect(option); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary">{option}</button></li>)}</ul>}
+    {normalized && !selected && matches.length === 0 && <p className="mt-1 text-xs text-warning-ink">Selecciona una opción válida del catálogo.</p>}
+  </div>;
+}
+
 function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
   const navigate = useNavigate();
   const [typePicker, setTypePicker] = useState(false);
@@ -364,14 +378,11 @@ function PropertyForm({ initial, clientType, isNew, onSave, onRemove }: { initia
       <div className="space-y-5">
         <h3 className="border-b pb-2 font-display font-bold">Información del inmueble</h3>
         <TextField id="f-complex" label="Nombre del conjunto" value={p.complexName ?? ""} onChange={(v) => up({ complexName: v || undefined })} />
-        <label className="block text-sm font-semibold">Ciudad o municipio
-          <input list="colombia-municipalities" value={p.city ?? ""} onChange={(e) => { const found = municipalities.find((x) => `${x.nom_mpio}, ${x.dpto}` === e.target.value || x.nom_mpio === e.target.value.toUpperCase()); up(found ? { city: `${found.nom_mpio}, ${found.dpto}`, cityCode: found.cod_mpio, department: found.dpto } : { city: e.target.value, cityCode: undefined, department: undefined }); }} className={`${inputCls} mt-1`} placeholder="Escribe para buscar" />
-          <datalist id="colombia-municipalities">{municipalities.map((x) => <option key={x.cod_mpio} value={`${x.nom_mpio}, ${x.dpto}`} />)}</datalist>
-        </label>
-        {p.cityCode === "11001" || (p.city ?? "").toLocaleLowerCase().includes("bogot") ? <label className="block text-sm font-semibold">Barrio de Bogotá
-          <input list="bogota-neighborhoods" value={p.neighborhood ?? ""} onChange={(e) => up({ neighborhood: e.target.value })} className={`${inputCls} mt-1`} placeholder="Escribe para buscar" />
-          <datalist id="bogota-neighborhoods">{bogotaNeighborhoods.map((x) => <option key={x} value={x} />)}</datalist>
-        </label> : <TextField id="f-barrio" label="Barrio" value={p.neighborhood ?? ""} onChange={(v) => up({ neighborhood: v || undefined })} />}
+        <CatalogPicker label="Ciudad o municipio" value={p.city ?? ""} options={municipalities.map((x) => `${x.nom_mpio}, ${x.dpto}`)} onSelect={(value) => {
+          const found = municipalities.find((x) => `${x.nom_mpio}, ${x.dpto}` === value);
+          up(found ? { city: value, cityCode: found.cod_mpio, department: found.dpto } : { city: undefined, cityCode: undefined, department: undefined });
+        }} />
+        {p.cityCode === "11001" ? <CatalogPicker label="Barrio de Bogotá" value={p.neighborhood ?? ""} options={bogotaNeighborhoods} onSelect={(value) => up({ neighborhood: value })} /> : <TextField id="f-barrio" label="Barrio" value={p.neighborhood ?? ""} onChange={(v) => up({ neighborhood: v || undefined })} />}
         <TextField id="f-dir" label="Dirección" value={p.address ?? ""} onChange={(v) => up({ address: v || undefined })} />
         {mapsQ && (
           <div className="grid grid-cols-2 gap-2">
