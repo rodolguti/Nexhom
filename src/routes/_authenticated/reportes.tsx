@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, Mail, MessageCircle } from "lucide-react";
 import { canWrite, useAppState } from "@/lib/nexhom/store";
-import { CLIENT_TYPE_LABELS, OPERATION_LABELS, type ClientType, type ContactStatus, type Operation } from "@/lib/nexhom/types";
+import { CLIENT_TYPES, CLIENT_TYPE_LABELS, OPERATION_LABELS, type ClientType, type ContactStatus, type Operation } from "@/lib/nexhom/types";
 import { buildReport, DEFAULT_FILTERS, REPORT_STATUS_LABELS, reportSummary, type ReportFilters } from "@/lib/nexhom/report";
 import { formatCOP } from "@/lib/nexhom/rules";
 
@@ -54,7 +54,7 @@ function Reports() {
         <label className="col-span-2 text-xs font-semibold">Tipo de cliente
           <select className={`${sel} mt-1`} value={String(f.type)} onChange={(e) => up({ type: e.target.value === "todos" ? "todos" : (Number(e.target.value) as ClientType) })}>
             <option value="todos">Todos</option>
-            {([1, 2, 3] as ClientType[]).map((t) => <option key={t} value={t}>Tipo {t} · {CLIENT_TYPE_LABELS[t]}</option>)}
+            {CLIENT_TYPES.map((t) => <option key={t} value={t}>Tipo {t} · {CLIENT_TYPE_LABELS[t]}</option>)}
           </select>
         </label>
         <label className="text-xs font-semibold">Propósito

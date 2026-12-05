@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ArrowLeft, MapPin, RotateCcw, Trash2, UserCheck, UserX, Check, Plus, MessageCircle, Phone, Pencil, X } from "lucide-react";
 import { actions, uid, useAppState } from "@/lib/nexhom/store";
 import {
-  CLIENT_TYPE_LABELS, COUNTRY_CODES, DISCARD_REASONS, LOG_TAGS, OPERATION_LABELS, PHONE_LABELS,
+  CLIENT_TYPE_LABELS, CLIENT_TYPES, OWNER_CLIENT_TYPES, COUNTRY_CODES, DISCARD_REASONS, LOG_TAGS, OPERATION_LABELS, PHONE_LABELS,
   type AltPhone, type ClientType, type Contact, type Operation, type OwnedProperty,
 } from "@/lib/nexhom/types";
 import {
@@ -63,17 +63,18 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
   const navigate = useNavigate();
   const [typePicker, setTypePicker] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const owners = all.filter((x) => x.clientType === 1 && x.status === "activo" && x.id !== c.id);
+  const owners = all.filter((x) => OWNER_CLIENT_TYPES.includes(x.clientType as ClientType) && x.status === "activo" && x.id !== c.id);
   const linkedOwners = all.filter((x) => c.linkedOwnerIds.includes(x.id));
   const interested = all.filter((x) => x.linkedOwnerIds.includes(c.id));
 
   const constitute = (t: ClientType) => {
     const ok = actions.updateContact(c.id, {
-      status: "activo", clientType: t, discardReason: undefined,
-      ...(t === 1 && contactProperties(c).length === 0 ? { properties: [] } : {}),
+      status: c.status === "por_contactar" ? "por_contactar" : "activo", clientType: t,
+      clientTypeVersion: 2, needsClientTypeReview: false, discardReason: undefined,
+      ...(OWNER_CLIENT_TYPES.includes(t) && contactProperties(c).length === 0 ? { properties: [] } : {}),
     });
     setTypePicker(false);
-    if (ok) toast.success(`Cliente activo · ${CLIENT_TYPE_LABELS[t]}`);
+    if (ok) toast.success(`${c.status === "por_contactar" ? "Tipo asignado" : "Cliente activo"} · ${CLIENT_TYPE_LABELS[t]}`);
   };
 
   return (
@@ -90,6 +91,13 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
       </div>
 
       <div className="space-y-4 px-4 pt-4">
+        {(c.needsClientTypeReview || !c.clientType) && (
+          <div role="alert" className="rounded-2xl border border-warning bg-warning/10 p-4">
+            <p className="font-semibold">Falta clasificar este contacto</p>
+            <p className="mt-1 text-sm text-muted-foreground">Elige uno de los cinco tipos para completar su ficha.</p>
+            <button type="button" onClick={() => setTypePicker(true)} className="mt-3 h-10 w-full rounded-xl bg-primary text-sm font-bold text-primary-foreground">Elegir tipo de cliente</button>
+          </div>
+        )}
         <Block title="Estado">
           {c.status === "descartado" ? (
             <div className="space-y-3">
@@ -119,10 +127,10 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
 
         <ContactForm c={c} all={all} />
 
-        {c.clientType === 1 && c.status !== "por_contactar" && <PropertiesSection c={c} />}
+        {c.clientType && OWNER_CLIENT_TYPES.includes(c.clientType) && c.status !== "por_contactar" && <PropertiesSection c={c} />}
 
-        {(c.clientType === 2 || c.clientType === 3) && c.status !== "por_contactar" && (
-          <Block title={c.clientType === 2 ? "Inmuebles de interés" : "Inmuebles que pueden encajar"}>
+        {(c.clientType === 4 || c.clientType === 5) && (
+          <Block title={c.clientType === 4 ? "Inmuebles de interés" : "Inmuebles que pueden encajar"}>
             <div className="space-y-2">
               {linkedOwners.map((o) => (
                 <OwnerMiniCard key={o.id} c={o} propertyIds={(c.linkedPropertyIds ?? []).filter((pid) => contactProperties(o).some((p) => p.id === pid))} />
@@ -133,7 +141,7 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
           </Block>
         )}
 
-        {c.clientType === 1 && interested.length > 0 && (
+        {c.clientType && OWNER_CLIENT_TYPES.includes(c.clientType) && interested.length > 0 && (
           <Block title={`Interesados en sus inmuebles (${interested.length})`}>
             <div className="space-y-2">
               {interested.map((x) => {
@@ -172,7 +180,7 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
           <div className="mx-auto w-full max-w-md px-5 pb-8">
             <DrawerHeader className="px-0 text-left"><DrawerTitle className="font-display text-xl">¿Qué tipo de cliente es?</DrawerTitle></DrawerHeader>
             <div className="space-y-2">
-              {([1, 2, 3] as ClientType[]).map((t) => (
+              {CLIENT_TYPES.map((t) => (
                 <button key={t} type="button" onClick={() => constitute(t)}
                   className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left ${c.clientType === t && c.status === "activo" ? "border-warning" : ""}`}>
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary font-display font-bold text-primary-foreground">{t}</span>
@@ -414,7 +422,7 @@ function PropertyPicker({ c, owners }: { c: Contact; owners: Contact[] }) {
         <DrawerContent>
           <div className="mx-auto max-h-[75vh] w-full max-w-md overflow-y-auto px-5 pb-8">
             <DrawerHeader className="px-0 text-left"><DrawerTitle className="font-display text-xl">Inmuebles de propietarios</DrawerTitle></DrawerHeader>
-            {owners.length === 0 && <p className="text-sm text-muted-foreground">Aún no hay clientes Tipo 1 activos.</p>}
+            {owners.length === 0 && <p className="text-sm text-muted-foreground">Aún no hay clientes tipo 1, 2 o 3 activos.</p>}
             <div className="space-y-3">
               {owners.map((o) => {
                 const props = contactProperties(o);

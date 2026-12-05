@@ -68,6 +68,13 @@ function SettingsPage() {
       )}
       <PlanCard />
 
+      <Card title="Apariencia">
+        <div className="flex items-center justify-between gap-3">
+          <div><label htmlFor="theme-dark" className="font-semibold">Modo oscuro</label><p className="text-xs text-muted-foreground">Fondo oscuro y texto claro en este perfil.</p></div>
+          <Switch id="theme-dark" checked={settings.theme === "dark"} onCheckedChange={(v) => void actions.updateSettings({ theme: v ? "dark" : "light" })} />
+        </div>
+      </Card>
+
       <Card title="Recordatorios">
         <div className="flex items-center justify-between gap-3 border-b pb-3">
           <label htmlFor="rem-master" className="font-semibold">Activar recordatorios</label>

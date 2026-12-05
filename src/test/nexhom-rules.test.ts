@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dueReminders, normalizeProperty, validateOwnerProperty, waLink } from "@/lib/nexhom/rules";
+import { canSaveQuickCapture, dueReminders, normalizeProperty, parseStoredContact, validateOwnerProperty, waLink } from "@/lib/nexhom/rules";
+import { CLIENT_TYPES, CLIENT_TYPE_LABELS } from "@/lib/nexhom/types";
 
 describe("NEXHOM rules", () => {
   it("builds a clean wa.me link", () => {
@@ -25,6 +26,29 @@ describe("NEXHOM rules", () => {
     expect(dueReminders(at, now, [60], true)).toEqual([60]);
     expect(dueReminders(at, now, [60], false)).toEqual([]);
     expect(dueReminders(at, now, [], true)).toEqual([]);
+  });
+
+  it("offers the five required client types with the requested labels", () => {
+    expect(CLIENT_TYPES.map((type) => CLIENT_TYPE_LABELS[type])).toEqual([
+      "Vende inmueble", "Arrienda inmueble", "Vende/Arrienda inmueble",
+      "Interesado en inmueble publicado", "Buscando inmueble",
+    ]);
+  });
+
+  it("requires type and valid phone; type 4 needs an interest property or a note", () => {
+    expect(canSaveQuickCapture({ phone: "3001234567", note: "", linkedPropertyIds: [] })).toBe(false);
+    expect(canSaveQuickCapture({ clientType: 1, phone: "3001234567", note: "", linkedPropertyIds: [] })).toBe(true);
+    expect(canSaveQuickCapture({ clientType: 4, phone: "3001234567", note: "", linkedPropertyIds: [] })).toBe(false);
+    expect(canSaveQuickCapture({ clientType: 4, phone: "3001234567", note: "Apto en Laureles", linkedPropertyIds: [] })).toBe(true);
+    expect(canSaveQuickCapture({ clientType: 4, phone: "3001234567", note: "", linkedPropertyIds: ["p1", "p2"] })).toBe(true);
+  });
+
+  it("maps old interested and searching types, and flags ambiguous old owners", () => {
+    const base = { id: "legacy", createdAt: "2026-01-01", updatedAt: "2026-01-01", countryCode: "57", phone: "3001234567", status: "activo", linkedOwnerIds: [], logs: [] };
+    expect(parseStoredContact({ ...base, clientType: 2 })?.clientType).toBe(4);
+    expect(parseStoredContact({ ...base, clientType: 3 })?.clientType).toBe(5);
+    expect(parseStoredContact({ ...base, clientType: 1 })?.needsClientTypeReview).toBe(true);
+    expect(parseStoredContact({ ...base, clientType: 1, properties: [{ id: "p1", operation: "arriendo", rentValue: 1 }] })?.clientType).toBe(2);
   });
 });
 
@@ -59,5 +83,14 @@ describe("NEXHOM update rules", () => {
     expect(buildReport([owner], DEFAULT_FILTERS)).toHaveLength(2);
     expect(buildReport([owner], { ...DEFAULT_FILTERS, operation: "arriendo" })).toHaveLength(1);
     expect(buildReport([owner], { ...DEFAULT_FILTERS, zone: "laureles" })[0]?.Barrio).toBe("Laureles");
+  });
+
+  it("report: shows the properties related to an interested client", () => {
+    const owner = mk({ id: "owner", clientType: 1, properties: [{ id: "p1", operation: "venta", neighborhood: "Laureles", saleValue: 1 }] });
+    const interested = mk({ id: "interested", clientType: 4, linkedOwnerIds: ["owner"], linkedPropertyIds: ["p1"] });
+    const rows = buildReport([owner, interested], { ...DEFAULT_FILTERS, type: 4, zone: "Laureles" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.Barrio).toBe("Laureles");
+    expect(rows[0]?.["Tipo de Cliente"]).toBe("Interesado en inmueble publicado");
   });
 });

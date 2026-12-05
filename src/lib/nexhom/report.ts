@@ -1,6 +1,6 @@
 import type { ClientType, Contact, ContactStatus, Operation } from "./types";
 import { CLIENT_TYPE_LABELS, OPERATION_LABELS, STATUS_LABELS } from "./types";
-import { allPhones, contactProperties, displayPhone, nextAction } from "./rules";
+import { allPhones, contactProperties, displayPhone, linkedProperties, nextAction } from "./rules";
 
 export interface ReportFilters {
   type: ClientType | "todos";
@@ -63,6 +63,7 @@ export function buildReport(contacts: Contact[], f: ReportFilters): ReportRow[] 
     if (!inRange(dateIso, f.from, f.to)) continue;
 
     let props = contactProperties(c);
+    if (props.length === 0 && (c.clientType === 4 || c.clientType === 5)) props = linkedProperties(c, contacts);
     if (f.operation !== "todos") props = props.filter((p) => p.operation === f.operation);
     if (zone) props = props.filter((p) => `${p.neighborhood ?? ""} ${p.address ?? ""}`.toLowerCase().includes(zone));
     const needsProp = f.operation !== "todos" || zone !== "";
@@ -73,7 +74,7 @@ export function buildReport(contacts: Contact[], f: ReportFilters): ReportRow[] 
     const base = {
       contactId: c.id,
       "Nombre del Cliente": c.name ?? "",
-      "Tipo de Cliente": c.clientType && c.status === "activo" ? CLIENT_TYPE_LABELS[c.clientType] : STATUS_LABELS[c.status],
+      "Tipo de Cliente": c.clientType ? CLIENT_TYPE_LABELS[c.clientType] : STATUS_LABELS[c.status],
       Estado: REPORT_STATUS_LABELS[c.status],
       "Teléfono 1": phones[0] ?? "",
       "Teléfono 2": phones[1] ?? "",
@@ -114,7 +115,7 @@ export function reportSummary(rows: ReportRow[], f: ReportFilters): string {
     `Con próxima gestión programada: ${pending}`,
   ];
   const filt = [
-    f.type !== "todos" && `Tipo ${f.type}`,
+    f.type !== "todos" && CLIENT_TYPE_LABELS[f.type],
     f.operation !== "todos" && OPERATION_LABELS[f.operation],
     f.zone && `Zona: ${f.zone}`,
     f.status !== "todos" && REPORT_STATUS_LABELS[f.status],

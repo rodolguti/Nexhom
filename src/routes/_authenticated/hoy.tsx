@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus, CalendarCheck2, AlertTriangle } from "lucide-react";
+import { Plus, CalendarCheck2, AlertTriangle, CalendarClock, Users, BarChart3, Settings } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
 import { nextAction, displayPhone, contactProperties } from "@/lib/nexhom/rules";
 import { PhoneActions } from "@/components/nexhom/PhoneActions";
 import { TypeBadge } from "@/components/nexhom/ContactCard";
 import { openQuickCapture } from "@/components/nexhom/QuickCapture";
 import type { Contact } from "@/lib/nexhom/types";
+import { OWNER_CLIENT_TYPES } from "@/lib/nexhom/types";
 
 export const Route = createFileRoute("/_authenticated/hoy")({
   head: () => ({
@@ -54,6 +55,14 @@ function Today() {
           <Stat n={pending.length} label="Por contactar" />
         </div>
       </header>
+
+      <section className="grid grid-cols-2 gap-3 px-4 py-5" aria-label="Menú principal">
+        <Link to="/hoy" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card"><CalendarClock className="size-7 text-primary" /><h2 className="mt-3 font-display text-lg font-bold">Hoy</h2><p className="mt-1 text-xs text-muted-foreground">{today.length} gestiones · {overdue.length} atrasadas</p></Link>
+        <Link to="/directorio" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card"><Users className="size-7 text-primary" /><h2 className="mt-3 font-display text-lg font-bold">Directorio</h2><p className="mt-1 text-xs text-muted-foreground">{contacts.length} contactos</p></Link>
+        <Link to="/reportes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card"><BarChart3 className="size-7 text-primary" /><h2 className="mt-3 font-display text-lg font-bold">Reportes</h2><p className="mt-1 text-xs text-muted-foreground">Filtra y exporta tu actividad</p></Link>
+        <Link to="/ajustes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card"><Settings className="size-7 text-primary" /><h2 className="mt-3 font-display text-lg font-bold">Ajustes</h2><p className="mt-1 text-xs text-muted-foreground">Cuenta, tema y recordatorios</p></Link>
+        <button type="button" onClick={openQuickCapture} className="col-span-2 inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-fab"><Plus className="size-5" />Captura rápida</button>
+      </section>
 
       {contacts.length === 0 ? (
         <div className="px-5 py-16 text-center">
@@ -137,7 +146,7 @@ function AgendaCard({ item, late, showDate }: { item: Item; late?: boolean; show
   const { c, at, detail } = item;
   const time = at.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
   const day = at.toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
-  const owner = c.clientType === 1 ? contactProperties(c).map((x) => x.neighborhood).filter(Boolean).join(", ") : undefined;
+  const owner = c.clientType && OWNER_CLIENT_TYPES.includes(c.clientType) ? contactProperties(c).map((x) => x.neighborhood).filter(Boolean).join(", ") : undefined;
   return (
     <Link to="/contacto/$id" params={{ id: c.id }}
       className={`grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border bg-card p-4 shadow-card ${late ? "border-warning" : ""}`}>

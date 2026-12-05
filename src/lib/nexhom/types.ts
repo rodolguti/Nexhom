@@ -1,5 +1,5 @@
 export type ContactStatus = "por_contactar" | "activo" | "descartado";
-export type ClientType = 1 | 2 | 3;
+export type ClientType = 1 | 2 | 3 | 4 | 5;
 export type Operation = "venta" | "arriendo" | "ambos";
 
 export interface Property {
@@ -46,6 +46,9 @@ export interface Contact {
   name?: string | undefined;
   status: ContactStatus;
   clientType?: ClientType | undefined;
+  /** Version 2 distinguishes owners by sale/rent purpose. */
+  clientTypeVersion?: 2 | undefined;
+  needsClientTypeReview?: boolean | undefined;
   discardReason?: string | undefined;
   phoneLabel?: string | undefined;
   altPhones?: AltPhone[] | undefined; // up to 2 extra
@@ -64,6 +67,7 @@ export interface Settings {
   defaultCountry: string;
   waTemplatePorContactar: string;
   waTemplateActivo: string;
+  theme: "light" | "dark";
 }
 
 export interface Account {
@@ -83,6 +87,7 @@ export interface AppState {
   settings: Settings;
   account: Account | null;
   ready: boolean;
+  loadError?: string | undefined;
 }
 
 export const PHONE_LABELS = ["Personal", "Oficina", "Pareja/Socio", "Otro"];
@@ -97,10 +102,15 @@ export const REMINDER_OPTIONS: { minutes: number; label: string }[] = [
 ];
 
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
-  1: "Propietario vende/arrienda",
-  2: "Interesado en inmueble publicado",
-  3: "Buscando inmueble",
+  1: "Vende inmueble",
+  2: "Arrienda inmueble",
+  3: "Vende/Arrienda inmueble",
+  4: "Interesado en inmueble publicado",
+  5: "Buscando inmueble",
 };
+
+export const CLIENT_TYPES: ClientType[] = [1, 2, 3, 4, 5];
+export const OWNER_CLIENT_TYPES: ClientType[] = [1, 2, 3];
 
 export const STATUS_LABELS: Record<ContactStatus, string> = {
   por_contactar: "Por contactar",

@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
 import { ContactCard } from "@/components/nexhom/ContactCard";
-import { CLIENT_TYPE_LABELS, STATUS_LABELS, type ClientType, type ContactStatus } from "@/lib/nexhom/types";
-import { cleanDigits, contactProperties, phoneKeys } from "@/lib/nexhom/rules";
+import { CLIENT_TYPES, CLIENT_TYPE_LABELS, STATUS_LABELS, type ClientType, type ContactStatus } from "@/lib/nexhom/types";
+import { cleanDigits, contactProperties, linkedProperties, phoneKeys } from "@/lib/nexhom/rules";
 
 export const Route = createFileRoute("/_authenticated/directorio")({
   head: () => ({
@@ -40,7 +40,8 @@ function Directory() {
     if (status !== "todos" && c.status !== status) return false;
     if (type !== "todos" && c.clientType !== type) return false;
     if (ql) {
-      const hay = `${c.name ?? ""} ${c.note ?? ""} ${contactProperties(c).map((x) => x.neighborhood ?? "").join(" ")}`.toLowerCase();
+      const propertyText = [...contactProperties(c), ...linkedProperties(c, contacts)].map((x) => `${x.neighborhood ?? ""} ${x.address ?? ""}`).join(" ");
+      const hay = `${c.name ?? ""} ${c.note ?? ""} ${propertyText}`.toLowerCase();
       const d = cleanDigits(ql);
       if (!hay.includes(ql) && !(d && phoneKeys(c).some((k) => k.includes(d)))) return false;
     }
@@ -64,7 +65,7 @@ function Directory() {
         </div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
           <Chip on={type === "todos"} onClick={() => setType("todos")}>Cualquier tipo</Chip>
-          {([1, 2, 3] as ClientType[]).map((t) => (
+          {CLIENT_TYPES.map((t) => (
             <Chip key={t} on={type === t} onClick={() => setType(t)}>{CLIENT_TYPE_LABELS[t]}</Chip>
           ))}
         </div>

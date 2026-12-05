@@ -19,16 +19,21 @@ export const Route = createFileRoute("/_authenticated")({
 
 function Layout() {
   const { userId } = Route.useRouteContext();
-  const { ready } = useAppState();
+  const { ready, loadError, settings } = useAppState();
   useEffect(() => {
     void loadForUser(userId);
   }, [userId]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", settings.theme === "dark");
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = settings.theme === "dark" ? "#0B0F17" : "#FFFFFF";
+  }, [settings.theme]);
 
   return (
     <>
       <div className="mx-auto min-h-screen max-w-md bg-background pb-28 sm:border-x">
         <AppHeader />
-        {ready ? <Outlet /> : <p className="py-20 text-center text-sm text-muted-foreground">Cargando tu agenda…</p>}
+        {loadError ? <div className="px-6 py-20 text-center"><p className="text-sm text-muted-foreground">No se pudieron cargar tus datos.</p><button type="button" onClick={() => void loadForUser(userId, true)} className="mt-4 h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">Reintentar</button></div> : ready ? <Outlet /> : <p className="py-20 text-center text-sm text-muted-foreground">Cargando tu agenda…</p>}
       </div>
       <BottomNav />
       <QuickCapture />

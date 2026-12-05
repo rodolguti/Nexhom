@@ -1,10 +1,10 @@
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
 import { actions, useAppState } from "@/lib/nexhom/store";
-import { COUNTRY_CODES } from "@/lib/nexhom/types";
-import { cleanDigits, findDuplicate, displayPhone } from "@/lib/nexhom/rules";
+import { CLIENT_TYPES, CLIENT_TYPE_LABELS, COUNTRY_CODES, OWNER_CLIENT_TYPES, type ClientType } from "@/lib/nexhom/types";
+import { canSaveQuickCapture, cleanDigits, contactProperties, findDuplicate, displayPhone } from "@/lib/nexhom/rules";
 import { VoiceButton, appendText } from "./VoiceButton";
 
 let open = false;
@@ -18,14 +18,7 @@ function setOpen(v: boolean) {
   subs.forEach((s) => s());
 }
 function useOpen() {
-  return useSyncExternalStore(
-    (l) => {
-      subs.add(l);
-      return () => subs.delete(l);
-    },
-    () => open,
-    () => false,
-  );
+  return useSyncExternalStore((l) => { subs.add(l); return () => subs.delete(l); }, () => open, () => false);
 }
 
 export function QuickCapture() {
@@ -34,25 +27,41 @@ export function QuickCapture() {
   const [cc, setCc] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [clientType, setClientType] = useState<ClientType | "">("");
+  const [ownerType, setOwnerType] = useState<ClientType | "todos">("todos");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
   const country = cc ?? settings.defaultCountry;
   const dup = findDuplicate(contacts, country, phone);
+  const allListings = useMemo(() => contacts
+    .filter((c) => c.status === "activo" && OWNER_CLIENT_TYPES.includes(c.clientType as ClientType))
+    .flatMap((owner) => contactProperties(owner).map((property) => ({ owner, property }))), [contacts]);
+  const listings = useMemo(() => allListings
+    .filter(({ owner }) => ownerType === "todos" || owner.clientType === ownerType)
+    .filter(({ property }) => !neighborhood.trim() || (property.neighborhood ?? "").toLocaleLowerCase().includes(neighborhood.trim().toLocaleLowerCase())), [allListings, ownerType, neighborhood]);
+  const selectedListings = Object.values(selected).map((key) => allListings.find((x) => `${x.owner.id}:${x.property.id}` === key)).filter((x): x is (typeof allListings)[number] => !!x);
 
-  const save = (goTo: boolean) => {
+  const save = async (goTo: boolean) => {
     const digits = cleanDigits(phone);
-    if (digits.length < 7) {
-      toast.error("Escribe un número válido");
+    const linkedPropertyIds = selectedListings.map(({ property }) => property.id);
+    if (!clientType) { toast.error("Selecciona el tipo de cliente"); return; }
+    if (digits.length < 7) { toast.error("Escribe un número válido"); return; }
+    if (dup) { toast.error("Ese número ya existe. Usa “Cargar datos existentes”."); return; }
+    if (!canSaveQuickCapture({ clientType, phone: digits, note, linkedPropertyIds })) {
+      toast.error("Para un interesado en inmueble publicado, relaciona un inmueble o escribe una nota.");
       return;
     }
-    if (dup) {
-      toast.error("Ese número ya existe. Usa “Cargar datos existentes”.");
-      return;
-    }
-    const id = actions.addContact({ countryCode: country, phone: digits, note: note.trim() });
+    setSaving(true);
+    const id = await actions.addContact({
+      countryCode: country, phone: digits, ...(note.trim() ? { note: note.trim() } : {}), clientType,
+      linkedOwnerIds: [...new Set(selectedListings.map(({ owner }) => owner.id))], linkedPropertyIds,
+    });
+    setSaving(false);
     if (!id) return;
-    toast.success("Contacto guardado en Por contactar");
-    setPhone("");
-    setNote("");
+    toast.success("Contacto guardado");
+    setPhone(""); setNote(""); setClientType(""); setSelected({}); setNeighborhood(""); setOwnerType("todos");
     setOpen(false);
     if (goTo) navigate({ to: "/contacto/$id", params: { id } });
   };
@@ -60,69 +69,78 @@ export function QuickCapture() {
   return (
     <Drawer open={isOpen} onOpenChange={setOpen}>
       <DrawerContent>
-        <div className="mx-auto w-full max-w-md px-5 pb-8">
+        <div className="mx-auto max-h-[85vh] w-full max-w-md overflow-y-auto px-5 pb-8">
           <DrawerHeader className="px-0 text-left">
             <DrawerTitle className="font-display text-2xl">Captura rápida</DrawerTitle>
-            <DrawerDescription>Solo el número. Lo completas después.</DrawerDescription>
+            <DrawerDescription>Elige el tipo, registra el teléfono y agrega una nota si lo necesitas.</DrawerDescription>
           </DrawerHeader>
-          <label className="text-xs font-semibold text-muted-foreground" htmlFor="qc-phone">Teléfono</label>
-          <div className="mt-1 flex gap-2">
-            <select
-              aria-label="Indicativo"
-              value={country}
-              onChange={(e) => setCc(e.target.value)}
-              className="h-14 rounded-xl border bg-card px-2 text-base"
-            >
-              {COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>{c.label}</option>
-              ))}
-            </select>
-            <input
-              id="qc-phone"
-              inputMode="tel"
-              autoFocus
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="300 123 4567"
-              className="h-14 min-w-0 flex-1 rounded-xl border bg-card px-4 font-mono text-xl tracking-wide outline-hidden focus:ring-2 focus:ring-ring"
-            />
-          </div>
-          {dup && (
-            <div role="alert" className="mt-3 rounded-xl border border-warning bg-warning/12 p-3 text-sm">
-              <p className="font-semibold text-warning-ink">Este número ya existe</p>
-              <p>Pertenece a <b>{dup.name || displayPhone(dup.countryCode, dup.phone)}</b>.</p>
-              <button type="button" onClick={() => { setPhone(""); setNote(""); setOpen(false); navigate({ to: "/contacto/$id", params: { id: dup.id } }); }}
-                className="mt-2 h-10 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground">Cargar datos existentes</button>
-            </div>
+
+          <label htmlFor="qc-type" className="text-xs font-semibold text-muted-foreground">Tipo de cliente <span aria-hidden="true">*</span></label>
+          <select id="qc-type" required value={clientType} onChange={(e) => {
+            const type = e.target.value ? Number(e.target.value) as ClientType : "";
+            setClientType(type);
+            if (type !== 4) setSelected({});
+          }} className="mt-1 h-12 w-full rounded-xl border bg-card px-3">
+            <option value="">Selecciona el tipo de cliente</option>
+            {CLIENT_TYPES.map((type) => <option key={type} value={type}>{CLIENT_TYPE_LABELS[type]}</option>)}
+          </select>
+
+          {clientType === 4 && (
+            <section className="mt-4 space-y-3 rounded-2xl border p-3" aria-label="Inmuebles de interés">
+              <div>
+                <h3 className="font-semibold">¿En qué inmueble está interesado?</h3>
+                <p className="text-xs text-muted-foreground">Busca y selecciona uno o varios inmuebles publicados.</p>
+              </div>
+              <label className="block text-xs font-semibold">Tipo de cliente propietario
+                <select aria-label="Filtrar por tipo de cliente propietario" value={ownerType} onChange={(e) => setOwnerType(e.target.value === "todos" ? "todos" : Number(e.target.value) as ClientType)} className="mt-1 h-11 w-full rounded-xl border bg-card px-3">
+                  <option value="todos">Todos los tipos</option>
+                  {OWNER_CLIENT_TYPES.map((type) => <option key={type} value={type}>{CLIENT_TYPE_LABELS[type]}</option>)}
+                </select>
+              </label>
+              <label className="block text-xs font-semibold">Barrio
+                <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Buscar por barrio" className="mt-1 h-11 w-full rounded-xl border bg-card px-3 text-sm" />
+              </label>
+              <div className="max-h-52 space-y-2 overflow-y-auto" role="group" aria-label="Resultados de inmuebles">
+                {listings.map(({ owner, property }) => {
+                  const key = `${owner.id}:${property.id}`;
+                  return <label key={key} className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm">
+                    <input type="checkbox" checked={selected[key] === key} onChange={(e) => setSelected((current) => {
+                      const next = { ...current };
+                      if (e.target.checked) next[key] = key; else delete next[key];
+                      return next;
+                    })} className="mt-1 size-4 accent-primary" />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{property.neighborhood || "Sin barrio"}{property.address ? ` · ${property.address}` : ""}</span>
+                      <span className="block text-xs text-muted-foreground">{owner.name || displayPhone(owner.countryCode, owner.phone)} · {CLIENT_TYPE_LABELS[owner.clientType as ClientType]}</span>
+                    </span>
+                  </label>;
+                })}
+                {listings.length === 0 && <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">No hay inmuebles que coincidan. Describe el inmueble en la nota para continuar.</p>}
+              </div>
+              {selectedListings.length > 0 && <p className="text-xs font-medium text-primary">{selectedListings.length} inmueble(s) seleccionado(s)</p>}
+            </section>
           )}
-          <div className="mt-4 flex items-center justify-between">
-            <label className="text-xs font-semibold text-muted-foreground" htmlFor="qc-note">Nota rápida (opcional)</label>
-            <VoiceButton
-              onText={(t) => {
-                const digits = cleanDigits(t);
-                if (!phone && digits.length >= 7) setPhone(digits);
-                else setNote((n) => appendText(n, t));
-              }}
-            />
+
+          <label className="mt-4 block text-xs font-semibold text-muted-foreground" htmlFor="qc-phone">Teléfono <span aria-hidden="true">*</span></label>
+          <div className="mt-1 flex gap-2">
+            <select aria-label="Indicativo" value={country} onChange={(e) => setCc(e.target.value)} className="h-14 rounded-xl border bg-card px-2 text-base">
+              {COUNTRY_CODES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+            </select>
+            <input id="qc-phone" inputMode="tel" autoFocus value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className="h-14 min-w-0 flex-1 rounded-xl border bg-card px-4 font-mono text-xl tracking-wide outline-hidden focus:ring-2 focus:ring-ring" />
           </div>
-          <textarea
-            id="qc-note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-            placeholder="Ej. Vio el aviso del apto en Laureles"
-            className="mt-1 w-full rounded-xl border bg-card p-3 text-base outline-hidden focus:ring-2 focus:ring-ring"
-          />
-          <button
-            type="button"
-            onClick={() => save(false)}
-            className="mt-5 h-14 w-full rounded-2xl bg-primary text-base font-bold text-primary-foreground"
-          >
-            Guardar contacto
-          </button>
-          <button type="button" onClick={() => save(true)} className="mt-2 h-11 w-full text-sm font-semibold text-primary">
-            Guardar y abrir ficha
-          </button>
+          {dup && <div role="alert" className="mt-3 rounded-xl border border-warning bg-warning/12 p-3 text-sm">
+            <p className="font-semibold text-warning-ink">Este número ya existe</p><p>Pertenece a <b>{dup.name || displayPhone(dup.countryCode, dup.phone)}</b>.</p>
+            <button type="button" onClick={() => { setPhone(""); setNote(""); setOpen(false); navigate({ to: "/contacto/$id", params: { id: dup.id } }); }} className="mt-2 h-10 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground">Cargar datos existentes</button>
+          </div>}
+
+          <div className="mt-4 flex items-center justify-between">
+            <label className="text-xs font-semibold text-muted-foreground" htmlFor="qc-note">Nota {clientType === 4 && selectedListings.length === 0 ? "(obligatoria si no relacionas un inmueble)" : "(opcional)"}</label>
+            <VoiceButton onText={(t) => { const digits = cleanDigits(t); if (!phone && digits.length >= 7) setPhone(digits); else setNote((n) => appendText(n, t)); }} />
+          </div>
+          <textarea id="qc-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={clientType === 4 ? "Describe el inmueble de interés si no aparece en la búsqueda" : "Agrega una nota (opcional)"} className="mt-1 w-full rounded-xl border bg-card p-3 text-base outline-hidden focus:ring-2 focus:ring-ring" />
+
+          <button type="button" onClick={() => void save(false)} disabled={saving} className="mt-5 h-14 w-full rounded-2xl bg-primary text-base font-bold text-primary-foreground disabled:opacity-50">{saving ? "Guardando…" : "Guardar contacto"}</button>
+          <button type="button" onClick={() => void save(true)} disabled={saving} className="mt-2 h-11 w-full text-sm font-semibold text-primary disabled:opacity-50">Guardar y abrir ficha</button>
         </div>
       </DrawerContent>
     </Drawer>
