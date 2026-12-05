@@ -316,7 +316,9 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
 
 function PropertiesSection({ c }: { c: Contact }) {
   const props = contactProperties(c);
-  const [editing, setEditing] = useState<OwnedProperty | null>(null);
+  const [editing, setEditing] = useState<OwnedProperty | null>(() => props.length === 0 ? {
+    id: uid(), operation: c.clientType === 1 ? "venta" : c.clientType === 2 ? "arriendo" : "ambos",
+  } : null);
   const saveProp = (p: OwnedProperty) => {
     const exists = props.some((x) => x.id === p.id);
     const next = exists ? props.map((x) => (x.id === p.id ? p : x)) : [...props, p];
