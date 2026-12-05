@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/directorio")({
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`h-9 shrink-0 rounded-full border px-3.5 text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
+      className={`min-h-11 w-full whitespace-normal rounded-xl border px-2 py-2 text-center text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
       {children}
     </button>
   );
@@ -57,13 +57,13 @@ function Directory() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nombre, número o barrio"
             className="h-11 w-full rounded-xl border bg-card pl-9 pr-3 outline-hidden focus:ring-2 focus:ring-ring" />
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div className="grid grid-cols-2 gap-2">
           <Chip on={status === "todos"} onClick={() => setStatus("todos")}>Todos</Chip>
           {(Object.keys(STATUS_LABELS) as ContactStatus[]).map((s) => (
             <Chip key={s} on={status === s} onClick={() => setStatus(s)}>{STATUS_LABELS[s]}</Chip>
           ))}
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div className="grid grid-cols-2 gap-2">
           <Chip on={type === "todos"} onClick={() => setType("todos")}>Cualquier tipo</Chip>
           {CLIENT_TYPES.map((t) => (
             <Chip key={t} on={type === t} onClick={() => setType(t)}>{CLIENT_TYPE_LABELS[t]}</Chip>

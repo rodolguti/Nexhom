@@ -6,16 +6,16 @@ describe("NEXHOM rules", () => {
   it("builds a clean wa.me link", () => {
     expect(waLink("+57", "300 123-4567", "Hola")).toBe("https://wa.me/573001234567?text=Hola");
   });
-  it("sale requires sale value only", () => {
-    expect(validateOwnerProperty({ operation: "venta" })).toHaveLength(1);
+  it("keeps property fields optional for sale", () => {
+    expect(validateOwnerProperty({ operation: "venta" })).toHaveLength(0);
     expect(validateOwnerProperty({ operation: "venta", saleValue: 1 })).toHaveLength(0);
   });
-  it("rent requires rent value only", () => {
-    expect(validateOwnerProperty({ operation: "arriendo", saleValue: 1 })).toHaveLength(1);
+  it("keeps property fields optional for rent", () => {
+    expect(validateOwnerProperty({ operation: "arriendo", saleValue: 1 })).toHaveLength(0);
     expect(validateOwnerProperty({ operation: "arriendo", rentValue: 1 })).toHaveLength(0);
   });
-  it("both requires both values", () => {
-    expect(validateOwnerProperty({ operation: "ambos", saleValue: 1 })).toHaveLength(1);
+  it("keeps both property values optional", () => {
+    expect(validateOwnerProperty({ operation: "ambos", saleValue: 1 })).toHaveLength(0);
   });
   it("drops values not applying to operation", () => {
     expect(normalizeProperty({ operation: "arriendo", saleValue: 5, rentValue: 2 }).saleValue).toBeUndefined();

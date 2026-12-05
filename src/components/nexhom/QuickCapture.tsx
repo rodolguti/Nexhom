@@ -47,7 +47,7 @@ export function QuickCapture() {
     const digits = cleanDigits(phone);
     const linkedPropertyIds = selectedListings.map(({ property }) => property.id);
     if (!clientType) { toast.error("Selecciona el tipo de cliente"); return; }
-    if (digits.length < 7) { toast.error("Escribe un número válido"); return; }
+    if (digits.length !== 10) { toast.error("El teléfono debe tener 10 dígitos"); return; }
     if (dup) { toast.error("Ese número ya existe. Usa “Cargar datos existentes”."); return; }
     if (!canSaveQuickCapture({ clientType, phone: digits, note, linkedPropertyIds })) {
       toast.error("Para un interesado en inmueble publicado, relaciona un inmueble o escribe una nota.");
@@ -126,7 +126,7 @@ export function QuickCapture() {
             <select aria-label="Indicativo" value={country} onChange={(e) => setCc(e.target.value)} className="h-14 rounded-xl border bg-card px-2 text-base">
               {COUNTRY_CODES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </select>
-            <input id="qc-phone" inputMode="tel" autoFocus value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className="h-14 min-w-0 flex-1 rounded-xl border bg-card px-4 font-mono text-xl tracking-wide outline-hidden focus:ring-2 focus:ring-ring" />
+            <input id="qc-phone" inputMode="tel" autoFocus maxLength={14} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className="h-14 min-w-0 flex-1 rounded-xl border bg-card px-4 font-mono text-xl tracking-wide outline-hidden focus:ring-2 focus:ring-ring" />
           </div>
           {dup && <div role="alert" className="mt-3 rounded-xl border border-warning bg-warning/12 p-3 text-sm">
             <p className="font-semibold text-warning-ink">Este número ya existe</p><p>Pertenece a <b>{dup.name || displayPhone(dup.countryCode, dup.phone)}</b>.</p>
@@ -135,7 +135,7 @@ export function QuickCapture() {
 
           <div className="mt-4 flex items-center justify-between">
             <label className="text-xs font-semibold text-muted-foreground" htmlFor="qc-note">Nota {clientType === 4 && selectedListings.length === 0 ? "(obligatoria si no relacionas un inmueble)" : "(opcional)"}</label>
-            <VoiceButton onText={(t) => { const digits = cleanDigits(t); if (!phone && digits.length >= 7) setPhone(digits); else setNote((n) => appendText(n, t)); }} />
+            <VoiceButton onText={(t) => { const digits = cleanDigits(t); if (!phone && digits.length === 10) setPhone(digits); else setNote((n) => appendText(n, t)); }} />
           </div>
           <textarea id="qc-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={clientType === 4 ? "Describe el inmueble de interés si no aparece en la búsqueda" : "Agrega una nota (opcional)"} className="mt-1 w-full rounded-xl border bg-card p-3 text-base outline-hidden focus:ring-2 focus:ring-ring" />
 

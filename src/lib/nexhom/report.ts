@@ -40,7 +40,10 @@ export interface ReportRow {
   "Última Gestión": string;
   "Fecha Próxima Gestión": string;
   "Compromiso Siguiente": string;
+  Ciudad: string; "Nombre del conjunto": string; Dúplex: string; "Cuarto de servicio": string; Closets: number | ""; Estudio: string; Jacuzzi: string; Sauna: string; "Sala-comedor": string; "Comedor auxiliar": string; "Cocina americana": string; "Zona de lavandería": string; Chimenea: string; Bar: string; Balcón: string; Terraza: string; "Estufa a gas": string; "Calentador a gas": string; Jardín: string; "Hall de entrada": string; "Hall de habitaciones": string; Citófono: string; Iluminación: string; "Parqueadero con servidumbre": string; "Bodega / depósito": string; "Arriendo incluye administración": string; "Valor administración": number | ""; "Vías de acceso": string; "Centros comerciales": string; Supermercados: string; "Transporte público": string; Parques: string; Colegios: string; Hospitales: string; "Notas del inmueble": string; "Historial de gestiones": string;
 }
+
+export const REPORT_FIELD_LABELS: (keyof Omit<ReportRow,"contactId">)[] = ["Nombre del Cliente","Tipo de Cliente","Estado","Teléfono 1","Teléfono 2","Teléfono 3","Ciudad","Barrio","Nombre del conjunto","Dirección Inmueble","Propósito","Dúplex","Cuarto de servicio","Habitaciones","Closets","Baños","Estudio","Jacuzzi","Sauna","Sala-comedor","Comedor auxiliar","Cocina americana","Zona de lavandería","Chimenea","Bar","Balcón","Terraza","Estufa a gas","Calentador a gas","Jardín","Hall de entrada","Hall de habitaciones","Citófono","Iluminación","Parqueaderos","Parqueadero con servidumbre","Bodega / depósito","Vías de acceso","Centros comerciales","Supermercados","Transporte público","Parques","Colegios","Hospitales","Área m²","Valor Venta","Valor Arriendo","Arriendo incluye administración","Valor administración","Última Gestión","Historial de gestiones","Fecha Próxima Gestión","Compromiso Siguiente","Notas del inmueble"];
 
 function inRange(iso: string | undefined, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -82,13 +85,15 @@ export function buildReport(contacts: Contact[], f: ReportFilters): ReportRow[] 
       "Última Gestión": last ? `${new Date(last.createdAt).toLocaleDateString("es-CO")} · ${[last.tags.join(", "), last.text].filter(Boolean).join(" — ")}` : "",
       "Fecha Próxima Gestión": na ? new Date(na.at).toLocaleString("es-CO") : "",
       "Compromiso Siguiente": na?.detail ?? "",
+      "Historial de gestiones": c.logs.map((l) => `${new Date(l.createdAt).toLocaleDateString("es-CO")} ${l.tags.join(", ")} ${l.text}${l.nextAt ? ` · Próxima: ${new Date(l.nextAt).toLocaleString("es-CO")} ${l.nextDetail ?? ""}` : ""}`.trim()).join(" | "),
     };
-    const empty = { "Dirección Inmueble": "", Barrio: "", "Propósito": "", Habitaciones: "", "Baños": "", Parqueaderos: "", "Área m²": "", "Valor Venta": "", "Valor Arriendo": "" } as const;
+    const empty = { Ciudad:"", "Nombre del conjunto":"", "Dirección Inmueble":"", Barrio:"", "Propósito":"", Dúplex:"", "Cuarto de servicio":"", Habitaciones:"", Closets:"", "Baños":"", Estudio:"", Jacuzzi:"", Sauna:"", "Sala-comedor":"", "Comedor auxiliar":"", "Cocina americana":"", "Zona de lavandería":"", Chimenea:"", Bar:"", Balcón:"", Terraza:"", "Estufa a gas":"", "Calentador a gas":"", Jardín:"", "Hall de entrada":"", "Hall de habitaciones":"", Citófono:"", Iluminación:"", Parqueaderos:"", "Parqueadero con servidumbre":"", "Bodega / depósito":"", "Vías de acceso":"", "Centros comerciales":"", Supermercados:"", "Transporte público":"", Parques:"", Colegios:"", Hospitales:"", "Área m²":"", "Valor Venta":"", "Valor Arriendo":"", "Arriendo incluye administración":"", "Valor administración":"", "Notas del inmueble":"" } as const;
     if (props.length === 0) rows.push({ ...base, ...empty });
     for (const p of props) {
       rows.push({
         ...base,
         "Dirección Inmueble": p.address ?? "",
+        Ciudad: p.city ?? "", "Nombre del conjunto": p.complexName ?? "", Dúplex: p.duplex === undefined ? "" : p.duplex ? "Sí" : "No",
         Barrio: p.neighborhood ?? "",
         "Propósito": OPERATION_LABELS[p.operation],
         Habitaciones: p.rooms ?? "",
@@ -97,6 +102,8 @@ export function buildReport(contacts: Contact[], f: ReportFilters): ReportRow[] 
         "Área m²": p.area ?? "",
         "Valor Venta": p.saleValue ?? "",
         "Valor Arriendo": p.rentValue ?? "",
+        "Cuarto de servicio": p.serviceRoom === undefined ? "" : p.serviceRoom ? "Sí" : "No", "Sala-comedor": p.livingDining === undefined ? "" : p.livingDining ? "Sí" : "No", "Parqueadero con servidumbre": p.parkingServitude === undefined ? "" : p.parkingServitude ? "Sí" : "No", "Bodega / depósito": p.storage === undefined ? "" : p.storage ? "Sí" : "No",
+        Closets: p.closets ?? "", Estudio: p.study === undefined ? "" : p.study ? "Sí" : "No", Jacuzzi: p.jacuzzi === undefined ? "" : p.jacuzzi ? "Sí" : "No", Sauna: p.sauna === undefined ? "" : p.sauna ? "Sí" : "No", "Comedor auxiliar": p.auxiliaryDining === undefined ? "" : p.auxiliaryDining ? "Sí" : "No", "Cocina americana": p.americanKitchen === undefined ? "" : p.americanKitchen ? "Sí" : "No", "Zona de lavandería": p.laundryArea === undefined ? "" : p.laundryArea ? "Sí" : "No", Chimenea: p.fireplace === undefined ? "" : p.fireplace ? "Sí" : "No", Bar: p.bar === undefined ? "" : p.bar ? "Sí" : "No", Balcón: p.balcony === undefined ? "" : p.balcony ? "Sí" : "No", Terraza: p.terrace === undefined ? "" : p.terrace ? "Sí" : "No", "Estufa a gas": p.gasStove === undefined ? "" : p.gasStove ? "Sí" : "No", "Calentador a gas": p.gasHeater === undefined ? "" : p.gasHeater ? "Sí" : "No", Jardín: p.garden === undefined ? "" : p.garden ? "Sí" : "No", "Hall de entrada": p.entranceHall === undefined ? "" : p.entranceHall ? "Sí" : "No", "Hall de habitaciones": p.bedroomHall === undefined ? "" : p.bedroomHall ? "Sí" : "No", Citófono: p.intercom === undefined ? "" : p.intercom ? "Sí" : "No", Iluminación: p.lighting === undefined ? "" : p.lighting ? "Sí" : "No", "Vías de acceso": p.sectorAccessRoads === undefined ? "" : p.sectorAccessRoads ? "Sí" : "No", "Centros comerciales": p.sectorShoppingCenters === undefined ? "" : p.sectorShoppingCenters ? "Sí" : "No", Supermercados: p.sectorSupermarkets === undefined ? "" : p.sectorSupermarkets ? "Sí" : "No", "Transporte público": p.sectorPublicTransport === undefined ? "" : p.sectorPublicTransport ? "Sí" : "No", Parques: p.sectorParks === undefined ? "" : p.sectorParks ? "Sí" : "No", Colegios: p.sectorSchools === undefined ? "" : p.sectorSchools ? "Sí" : "No", Hospitales: p.sectorHospitals === undefined ? "" : p.sectorHospitals ? "Sí" : "No", "Arriendo incluye administración": p.adminIncluded === undefined ? "" : p.adminIncluded ? "Sí" : "No", "Valor administración": p.adminFee ?? "", "Notas del inmueble": p.notes ?? "",
       });
     }
   }

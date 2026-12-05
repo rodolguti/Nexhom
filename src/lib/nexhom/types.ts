@@ -15,6 +15,41 @@ export interface Property {
   adminFee?: number | undefined;
   yearsBuilt?: number | undefined;
   notes?: string | undefined;
+  city?: string | undefined;
+  cityCode?: string | undefined;
+  department?: string | undefined;
+  complexName?: string | undefined;
+  duplex?: boolean | undefined;
+  serviceRoom?: boolean | undefined;
+  closets?: number | undefined;
+  study?: boolean | undefined;
+  jacuzzi?: boolean | undefined;
+  sauna?: boolean | undefined;
+  livingDining?: boolean | undefined;
+  auxiliaryDining?: boolean | undefined;
+  americanKitchen?: boolean | undefined;
+  laundryArea?: boolean | undefined;
+  fireplace?: boolean | undefined;
+  bar?: boolean | undefined;
+  balcony?: boolean | undefined;
+  terrace?: boolean | undefined;
+  gasStove?: boolean | undefined;
+  gasHeater?: boolean | undefined;
+  garden?: boolean | undefined;
+  entranceHall?: boolean | undefined;
+  bedroomHall?: boolean | undefined;
+  intercom?: boolean | undefined;
+  lighting?: boolean | undefined;
+  parkingServitude?: boolean | undefined;
+  storage?: boolean | undefined;
+  adminIncluded?: boolean | undefined;
+  sectorAccessRoads?: boolean | undefined;
+  sectorShoppingCenters?: boolean | undefined;
+  sectorSupermarkets?: boolean | undefined;
+  sectorPublicTransport?: boolean | undefined;
+  sectorParks?: boolean | undefined;
+  sectorSchools?: boolean | undefined;
+  sectorHospitals?: boolean | undefined;
 }
 
 export interface OwnedProperty extends Property {

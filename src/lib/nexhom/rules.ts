@@ -24,10 +24,6 @@ export function needsRentValue(p: Pick<Property, "operation">): boolean {
 /** Owner (type 1): every field optional except the money values the operation requires. */
 export function validateOwnerProperty(p: Property): string[] {
   const errors: string[] = [];
-  if (needsSaleValue(p) && !(p.saleValue && p.saleValue > 0))
-    errors.push("El valor estimado del inmueble es obligatorio para venta.");
-  if (needsRentValue(p) && !(p.rentValue && p.rentValue > 0))
-    errors.push("El valor del arriendo es obligatorio para arriendo.");
   return errors;
 }
 
@@ -80,13 +76,13 @@ export function allPhones(c: Contact): AltPhone[] {
 }
 
 export function phoneKeys(c: Contact): string[] {
-  return allPhones(c).map((p) => fullNumber(p.countryCode, p.phone)).filter((n) => n.length >= 8);
+  return allPhones(c).filter((p) => cleanDigits(p.phone).length === 10).map((p) => fullNumber(p.countryCode, p.phone));
 }
 
 /** Finds another contact that already owns this number in any of its 3 phone slots. */
 export function findDuplicate(contacts: Contact[], countryCode: string, phone: string, exceptId?: string): Contact | undefined {
   const key = fullNumber(countryCode, phone);
-  if (cleanDigits(phone).length < 7) return undefined;
+  if (cleanDigits(phone).length !== 10) return undefined;
   return contacts.find((c) => c.id !== exceptId && phoneKeys(c).includes(key));
 }
 
@@ -169,6 +165,6 @@ export function isClientType(value: number): value is ClientType {
 }
 
 export function canSaveQuickCapture(input: { clientType?: ClientType; phone: string; note: string; linkedPropertyIds: string[] }): boolean {
-  if (!input.clientType || cleanDigits(input.phone).length < 7) return false;
+  if (!input.clientType || cleanDigits(input.phone).length !== 10) return false;
   return input.clientType !== 4 || input.linkedPropertyIds.length > 0 || input.note.trim().length > 0;
 }

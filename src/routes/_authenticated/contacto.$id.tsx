@@ -16,6 +16,8 @@ import { OwnerMiniCard, StatusBadge, TypeBadge } from "@/components/nexhom/Conta
 import { Field, NumberField, Stepper, TextField, inputCls } from "@/components/nexhom/fields";
 import { VoiceButton, appendText } from "@/components/nexhom/VoiceButton";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import municipalities from "@/lib/nexhom/data/colombia-municipalities.json";
+import bogotaNeighborhoods from "@/lib/nexhom/data/bogota-neighborhoods.json";
 
 export const Route = createFileRoute("/_authenticated/contacto/$id")({
   head: () => ({
@@ -127,7 +129,7 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
 
         <ContactForm c={c} all={all} />
 
-        {c.clientType && OWNER_CLIENT_TYPES.includes(c.clientType) && c.status !== "por_contactar" && <PropertiesSection c={c} />}
+        {c.clientType && OWNER_CLIENT_TYPES.includes(c.clientType) && <PropertiesSection c={c} />}
 
         {(c.clientType === 4 || c.clientType === 5) && (
           <Block title={c.clientType === 4 ? "Inmuebles de interés" : "Inmuebles que pueden encajar"}>
@@ -217,7 +219,7 @@ function PhoneRowEditor({ idx, row, onChange, onRemove, all, selfId, waText }: {
   idx: number; row: PhoneRow; onChange: (r: PhoneRow) => void; onRemove?: () => void; all: Contact[]; selfId: string; waText: string;
 }) {
   const dup = findDuplicate(all, row.countryCode, row.phone, selfId);
-  const valid = cleanDigits(row.phone).length >= 7;
+  const valid = cleanDigits(row.phone).length === 10;
   return (
     <div className="rounded-xl border p-3">
       <div className="mb-2 flex items-center justify-between">
@@ -228,7 +230,7 @@ function PhoneRowEditor({ idx, row, onChange, onRemove, all, selfId, waText }: {
         <select aria-label={`Indicativo ${idx + 1}`} value={row.countryCode} onChange={(e) => onChange({ ...row, countryCode: e.target.value })} className="h-12 rounded-xl border bg-card px-2">
           {COUNTRY_CODES.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
         </select>
-        <input aria-label={`Número ${idx + 1}`} inputMode="tel" value={row.phone} onChange={(e) => onChange({ ...row, phone: e.target.value })} className={`${inputCls} font-mono`} />
+        <input aria-label={`Número ${idx + 1}`} inputMode="tel" maxLength={14} value={row.phone} onChange={(e) => onChange({ ...row, phone: e.target.value })} className={`${inputCls} font-mono`} />
       </div>
       <div className="mt-2 flex items-center gap-2">
         <select aria-label={`Etiqueta ${idx + 1}`} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-2 text-sm">
@@ -263,7 +265,8 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
   const save = () => {
     const rows = phones.filter((p, i) => i === 0 || cleanDigits(p.phone));
     const first = rows[0];
-    if (!first || cleanDigits(first.phone).length < 7) { toast.error("El teléfono principal no es válido"); return; }
+    if (!first || cleanDigits(first.phone).length !== 10) { toast.error("El teléfono principal debe tener 10 dígitos"); return; }
+    if (rows.slice(1).some((r) => cleanDigits(r.phone).length !== 10)) { toast.error("Cada teléfono alterno debe tener 10 dígitos"); return; }
     for (const r of rows) if (findDuplicate(all, r.countryCode, r.phone, c.id)) { toast.error("Uno de los números ya pertenece a otro cliente"); return; }
     const alt: AltPhone[] = rows.slice(1).map((r) => ({ countryCode: r.countryCode, phone: cleanDigits(r.phone), label: r.label || undefined }));
     if (actions.updateContact(c.id, {
@@ -273,9 +276,9 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
   };
 
   return (
-    <Block title="Datos del contacto">
+    <Block title="Información personal">
       <div className="space-y-3">
-        <TextField id="f-name" label="Nombre" value={name} onChange={(v) => { setName(v); setDirty(true); }} />
+        <TextField id="f-name" label="Nombre del cliente" value={name} onChange={(v) => { setName(v); setDirty(true); }} />
         {phones.map((row, i) => (
           <PhoneRowEditor key={i} idx={i} row={row} all={all} selfId={c.id} waText={waText}
             onChange={(r) => { setPhones(phones.map((x, j) => (j === i ? r : x))); setDirty(true); }}
@@ -338,7 +341,7 @@ function PropertiesSection({ c }: { c: Contact }) {
       <Drawer open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DrawerContent>
           {editing && (
-            <PropertyForm key={editing.id} initial={editing} isNew={!props.some((x) => x.id === editing.id)}
+            <PropertyForm key={editing.id} initial={editing} clientType={c.clientType as 1 | 2 | 3} isNew={!props.some((x) => x.id === editing.id)}
               onSave={saveProp} onRemove={() => removeProp(editing.id)} />
           )}
         </DrawerContent>
@@ -347,44 +350,46 @@ function PropertiesSection({ c }: { c: Contact }) {
   );
 }
 
-function PropertyForm({ initial, isNew, onSave, onRemove }: { initial: OwnedProperty; isNew: boolean; onSave: (p: OwnedProperty) => void; onRemove: () => void }) {
-  const [p, setP] = useState<OwnedProperty>(initial);
+function PropertyForm({ initial, clientType, isNew, onSave, onRemove }: { initial: OwnedProperty; clientType: 1 | 2 | 3; isNew: boolean; onSave: (p: OwnedProperty) => void; onRemove: () => void }) {
+  const [p, setP] = useState<OwnedProperty>({ ...initial, operation: clientType === 1 ? "venta" : clientType === 2 ? "arriendo" : "ambos" });
   const [tried, setTried] = useState(false);
   const up = (patch: Partial<OwnedProperty>) => setP((x) => ({ ...x, ...patch }));
-  const errors = validateOwnerProperty(p);
-  const mapsQ = encodeURIComponent(`${p.address ?? ""} ${p.neighborhood ?? ""}`.trim());
+  const errors: string[] = [];
+  const mapsQ = encodeURIComponent(`${p.address ?? ""} ${p.neighborhood ?? ""} ${p.city ?? ""}`.trim());
+  const choose = (key: keyof OwnedProperty, label: string, value: boolean | undefined) => <label key={String(key)} className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm"><span>{label}</span><select aria-label={label} value={value === undefined ? "" : value ? "si" : "no"} onChange={(e) => up({ [key]: e.target.value === "" ? undefined : e.target.value === "si" } as Partial<OwnedProperty>)} className="h-10 rounded-lg border bg-card px-2"><option value="">Seleccionar</option><option value="si">Sí</option><option value="no">No</option></select></label>;
+  const quantity = (key: "rooms" | "closets" | "baths" | "parking", label: string) => <label key={key} className="block text-sm font-semibold">{label}<select value={p[key] ?? ""} onChange={(e) => up({ [key]: e.target.value ? Number(e.target.value) : undefined })} className={`${inputCls} mt-1`}><option value="">Seleccionar</option>{Array.from({ length: 9 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select></label>;
   return (
     <div className="mx-auto max-h-[85vh] w-full max-w-md overflow-y-auto px-5 pb-8">
       <DrawerHeader className="px-0 text-left"><DrawerTitle className="font-display text-xl">{isNew ? "Nuevo inmueble" : "Editar inmueble"}</DrawerTitle></DrawerHeader>
-      <div className="space-y-3">
-        <div>
-          <p className="mb-1 text-sm font-semibold">Propósito</p>
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1" role="radiogroup">
-            {(["venta", "arriendo", "ambos"] as Operation[]).map((o) => (
-              <button key={o} type="button" role="radio" aria-checked={p.operation === o} onClick={() => up({ operation: o })}
-                className={`h-10 rounded-lg text-sm font-semibold ${p.operation === o ? "bg-card text-primary shadow-card" : "text-muted-foreground"}`}>
-                {o === "ambos" ? "Ambos" : OPERATION_LABELS[o]}
-              </button>
-            ))}
-          </div>
-        </div>
-        {needsSaleValue(p) && <NumberField id="f-sale" label="Valor estimado del inmueble" money required value={p.saleValue} onChange={(v) => up({ saleValue: v })} />}
-        {needsRentValue(p) && <NumberField id="f-rent" label="Valor del arriendo (mensual)" money required value={p.rentValue} onChange={(v) => up({ rentValue: v })} />}
-        <TextField id="f-barrio" label="Barrio" value={p.neighborhood ?? ""} onChange={(v) => up({ neighborhood: v })} />
-        <TextField id="f-dir" label="Dirección" value={p.address ?? ""} onChange={(v) => up({ address: v })} />
+      <div className="space-y-5">
+        <h3 className="border-b pb-2 font-display font-bold">Información del inmueble</h3>
+        <TextField id="f-complex" label="Nombre del conjunto" value={p.complexName ?? ""} onChange={(v) => up({ complexName: v || undefined })} />
+        <label className="block text-sm font-semibold">Ciudad o municipio
+          <input list="colombia-municipalities" value={p.city ?? ""} onChange={(e) => { const found = municipalities.find((x) => `${x.nom_mpio}, ${x.dpto}` === e.target.value || x.nom_mpio === e.target.value.toUpperCase()); up(found ? { city: `${found.nom_mpio}, ${found.dpto}`, cityCode: found.cod_mpio, department: found.dpto } : { city: e.target.value, cityCode: undefined, department: undefined }); }} className={`${inputCls} mt-1`} placeholder="Escribe para buscar" />
+          <datalist id="colombia-municipalities">{municipalities.map((x) => <option key={x.cod_mpio} value={`${x.nom_mpio}, ${x.dpto}`} />)}</datalist>
+        </label>
+        {p.cityCode === "11001" || (p.city ?? "").toLocaleLowerCase().includes("bogot") ? <label className="block text-sm font-semibold">Barrio de Bogotá
+          <input list="bogota-neighborhoods" value={p.neighborhood ?? ""} onChange={(e) => up({ neighborhood: e.target.value })} className={`${inputCls} mt-1`} placeholder="Escribe para buscar" />
+          <datalist id="bogota-neighborhoods">{bogotaNeighborhoods.map((x) => <option key={x} value={x} />)}</datalist>
+        </label> : <TextField id="f-barrio" label="Barrio" value={p.neighborhood ?? ""} onChange={(v) => up({ neighborhood: v || undefined })} />}
+        <TextField id="f-dir" label="Dirección" value={p.address ?? ""} onChange={(v) => up({ address: v || undefined })} />
         {mapsQ && (
           <div className="grid grid-cols-2 gap-2">
             <a href={`https://www.google.com/maps/search/?api=1&query=${mapsQ}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border text-sm font-semibold"><MapPin className="size-4" />Google Maps</a>
             <a href={`https://waze.com/ul?q=${mapsQ}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border text-sm font-semibold"><MapPin className="size-4" />Waze</a>
           </div>
         )}
+        {quantity("rooms", "Número de habitaciones")}{quantity("closets", "Número de closets")}{quantity("baths", "Baños")}
+        {choose("duplex", "Dúplex", p.duplex)}{choose("serviceRoom", "Cuarto de servicio", p.serviceRoom)}{choose("study", "Estudio", p.study)}
+        {choose("jacuzzi", "Jacuzzi", p.jacuzzi)}{choose("sauna", "Sauna", p.sauna)}{choose("livingDining", "Sala-comedor", p.livingDining)}{choose("auxiliaryDining", "Comedor auxiliar", p.auxiliaryDining)}{choose("americanKitchen", "Cocina americana", p.americanKitchen)}{choose("laundryArea", "Zona de lavandería", p.laundryArea)}{choose("fireplace", "Chimenea", p.fireplace)}{choose("bar", "Bar", p.bar)}{choose("balcony", "Balcón", p.balcony)}{choose("terrace", "Terraza", p.terrace)}{choose("gasStove", "Estufa a gas", p.gasStove)}{choose("gasHeater", "Calentador a gas", p.gasHeater)}{choose("garden", "Jardín", p.garden)}{choose("entranceHall", "Hall de entrada", p.entranceHall)}{choose("bedroomHall", "Hall de habitaciones", p.bedroomHall)}{choose("intercom", "Citófono", p.intercom)}{choose("lighting", "Iluminación", p.lighting)}
+        {quantity("parking", "Parqueaderos")}{choose("parkingServitude", "Parqueadero con servidumbre", p.parkingServitude)}{choose("storage", "Bodega / depósito", p.storage)}
+        {clientType !== 2 && <NumberField id="f-sale" label="Precio de venta" money value={p.saleValue} onChange={(v) => up({ saleValue: v })} />}
+        {clientType !== 1 && <><NumberField id="f-rent" label="Valor del arriendo" money value={p.rentValue} onChange={(v) => up({ rentValue: v })} />{choose("adminIncluded", "El arriendo incluye administración", p.adminIncluded)}</>}
+        <NumberField id="f-admin" label="Valor administración" money value={p.adminFee} onChange={(v) => up({ adminFee: v })} />
         <NumberField id="f-area" label="Área" suffix="m²" value={p.area} onChange={(v) => up({ area: v })} />
-        <Stepper label="Habitaciones" value={p.rooms} onChange={(v) => up({ rooms: v })} />
-        <Stepper label="Baños" step={0.5} value={p.baths} onChange={(v) => up({ baths: v })} />
-        <Stepper label="Parqueaderos" value={p.parking} onChange={(v) => up({ parking: v })} />
-        <NumberField id="f-admin" label="Valor de administración" money value={p.adminFee} onChange={(v) => up({ adminFee: v })} />
-        <NumberField id="f-years" label="Años de construcción" suffix="años" value={p.yearsBuilt} onChange={(v) => up({ yearsBuilt: v })} />
-        <TextField id="f-notes" label="Notas adicionales" multiline value={p.notes ?? ""} onChange={(v) => up({ notes: v })} />
+        <TextField id="f-notes" label="Notas adicionales" multiline value={p.notes ?? ""} onChange={(v) => up({ notes: v || undefined })} />
+        <h3 className="border-b pb-2 font-display font-bold">Características del sector</h3>
+        {choose("sectorAccessRoads", "Vías de acceso", p.sectorAccessRoads)}{choose("sectorShoppingCenters", "Centros comerciales", p.sectorShoppingCenters)}{choose("sectorSupermarkets", "Supermercados", p.sectorSupermarkets)}{choose("sectorPublicTransport", "Transporte público", p.sectorPublicTransport)}{choose("sectorParks", "Parques", p.sectorParks)}{choose("sectorSchools", "Colegios", p.sectorSchools)}{choose("sectorHospitals", "Hospitales", p.sectorHospitals)}
       </div>
       {tried && errors.length > 0 && (
         <ul className="mt-3 space-y-1 rounded-xl bg-warning/12 p-3 text-sm text-warning-ink">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
