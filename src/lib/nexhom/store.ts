@@ -55,7 +55,7 @@ export async function loadForUser(userId: string, force = false) {
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("subscriptions").select("*").eq("user_id", userId).maybeSingle(),
     supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
-    supabase.from("app_config").select("payment_url, sales_whatsapp").eq("id", 1).maybeSingle(),
+    supabase.rpc("get_public_config").maybeSingle(),
   ]).catch(() => null);
   if (sequence !== loadSequence) return;
   if (!results) {

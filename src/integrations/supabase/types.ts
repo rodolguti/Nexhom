@@ -179,6 +179,13 @@ export type Database = {
         Args: { _days: number; _note: string }
         Returns: string
       }
+      get_public_config: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          payment_url: string
+          sales_whatsapp: string
+        }[]
+      }
       has_active_plan: { Args: { _uid: string }; Returns: boolean }
       has_role: {
         Args: {
