@@ -40,7 +40,7 @@ export function ContactCard({ c }: { c: Contact }) {
           {displayPhone(c.countryCode, c.phone)}
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <StatusBadge c={c} />
+          {c.status !== "por_contactar" && <StatusBadge c={c} />}
           <TypeBadge c={c} />
         </div>
         {c.status === "descartado" && c.discardReason && (

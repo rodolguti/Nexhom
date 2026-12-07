@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/hoy")({
 });
 
 type Item = { c: Contact; at: Date; detail: string };
-type View = "inicio" | "atrasadas" | "por_contactar";
+type View = "inicio" | "hoy" | "atrasadas" | "por_contactar";
 
 function Today() {
   const { contacts } = useAppState();
@@ -48,6 +48,7 @@ function Today() {
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   const overdue = items.filter((i) => i.at < start);
+  const today = items.filter((i) => i.at >= start && i.at < new Date(start.getTime() + 86400000));
   const pending = contacts.filter((c) => c.status === "por_contactar");
   const dateLabel = now.toLocaleDateString("es-CO", {
     weekday: "long",
@@ -56,7 +57,12 @@ function Today() {
   });
 
   if (view !== "inicio") {
-    const title = view === "atrasadas" ? "Gestiones atrasadas" : "Por contactar";
+    const title =
+      view === "atrasadas"
+        ? "Gestiones atrasadas"
+        : view === "hoy"
+          ? "Gestiones de hoy"
+          : "Por contactar";
     return (
       <div className="space-y-3 px-4 pb-6 pt-5">
         <button
@@ -67,16 +73,21 @@ function Today() {
           <ArrowLeft className="size-4" />
           Volver al inicio
         </button>
-        <h1 className="section-heading font-display text-xl font-bold">{title}</h1>
+        <h1 className="page-heading font-display text-xl font-bold">{title}</h1>
         <p className="text-sm text-muted-foreground">
           {view === "atrasadas"
             ? `${overdue.length} gestión(es) pendientes`
-            : `${pending.length} contacto(s) por contactar`}
+            : view === "hoy"
+              ? `${today.length} gestión(es) para hoy`
+              : `${pending.length} contacto(s) por contactar`}
         </p>
         {view === "atrasadas"
           ? overdue.map((item) => <AgendaCard key={item.c.id} item={item} late />)
-          : pending.map((c) => <ContactCard key={c.id} c={c} />)}
+          : view === "hoy"
+            ? today.map((item) => <AgendaCard key={item.c.id} item={item} />)
+            : pending.map((c) => <ContactCard key={c.id} c={c} />)}
         {((view === "atrasadas" && overdue.length === 0) ||
+          (view === "hoy" && today.length === 0) ||
           (view === "por_contactar" && pending.length === 0)) && (
           <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
             No hay contactos en esta lista.
@@ -89,7 +100,7 @@ function Today() {
   return (
     <div>
       <header className="border-b bg-surface px-5 pb-5 pt-5">
-        <h1 className="font-display text-3xl font-bold capitalize">{dateLabel}</h1>
+        <h1 className="page-heading font-display text-3xl font-bold capitalize">{dateLabel}</h1>
       </header>
       <section className="grid grid-cols-2 gap-3 px-4 py-5" aria-label="Menú principal">
         <Link to="/directorio" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
@@ -110,10 +121,11 @@ function Today() {
         <button
           type="button"
           onClick={openQuickCapture}
-          className="col-span-2 inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-fab"
+          className="min-h-36 rounded-2xl border bg-card p-4 text-left shadow-card"
         >
-          <Plus className="size-5" />
-          Captura rápida
+          <Plus className="size-7 text-primary" />
+          <h2 className="mt-3 font-display text-lg font-bold">Captura rápida</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Registra un nuevo contacto</p>
         </button>
       </section>
 
@@ -126,44 +138,46 @@ function Today() {
           <p className="mx-auto mt-2 max-w-xs text-muted-foreground">
             Tu agenda está vacía. Empieza registrando el primer número de un cliente.
           </p>
+        </div>
+      ) : null}
+      <section className="space-y-3 px-4 pb-5" aria-label="Gestiones agendadas">
+        <h2 className="section-heading font-display font-bold">Gestiones Agendadas</h2>
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
-            onClick={openQuickCapture}
-            className="mt-8 inline-flex h-14 items-center gap-2 rounded-2xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-fab"
+            onClick={() => setView("hoy")}
+            className="min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card"
           >
-            <Plus className="size-5" />
-            Registrar primer número
+            <span className="flex items-center gap-2 font-display text-2xl font-bold">
+              <CalendarCheck2 className="size-5 text-primary" />
+              {today.length}
+            </span>
+            <span className="text-sm text-muted-foreground">Hoy</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("atrasadas")}
+            className={`min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card ${overdue.length ? "border-warning" : ""}`}
+          >
+            <span className="flex items-center gap-2 font-display text-2xl font-bold">
+              <AlertTriangle className="size-5 text-warning" />
+              {overdue.length}
+            </span>
+            <span className="text-sm text-muted-foreground">Atrasadas</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("por_contactar")}
+            className="min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card"
+          >
+            <span className="flex items-center gap-2 font-display text-2xl font-bold">
+              <Users className="size-5 text-primary" />
+              {pending.length}
+            </span>
+            <span className="text-sm text-muted-foreground">Por contactar</span>
           </button>
         </div>
-      ) : (
-        <section className="space-y-3 px-4 pb-5" aria-label="Gestiones agendadas">
-          <h2 className="section-heading font-display font-bold">Gestiones Agendadas</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setView("atrasadas")}
-              className={`min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card ${overdue.length ? "border-warning" : ""}`}
-            >
-              <span className="flex items-center gap-2 font-display text-2xl font-bold">
-                <AlertTriangle className="size-5 text-warning" />
-                {overdue.length}
-              </span>
-              <span className="text-sm text-muted-foreground">Atrasadas</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("por_contactar")}
-              className="min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card"
-            >
-              <span className="flex items-center gap-2 font-display text-2xl font-bold">
-                <Users className="size-5 text-primary" />
-                {pending.length}
-              </span>
-              <span className="text-sm text-muted-foreground">Por contactar</span>
-            </button>
-          </div>
-        </section>
-      )}
+      </section>
     </div>
   );
 }

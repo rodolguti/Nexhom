@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  MapPin,
   RotateCcw,
   Trash2,
   UserCheck,
@@ -95,16 +94,20 @@ function Block({
   children,
   action,
 }: {
-  title: string;
+  title?: string;
   children: React.ReactNode;
   action?: React.ReactNode;
 }) {
   return (
     <section className="rounded-2xl border bg-card p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="section-heading text-xs font-bold uppercase tracking-wider">{title}</h2>
-        {action}
-      </div>
+      {(title || action) && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          {title && (
+            <h2 className="section-heading text-xs font-bold uppercase tracking-wider">{title}</h2>
+          )}
+          {action}
+        </div>
+      )}
       {children}
     </section>
   );
@@ -226,7 +229,7 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
           <ArrowLeft className="size-4" />
           Volver
         </button>
-        <h1 className="font-display text-2xl font-bold">
+        <h1 className="page-heading font-display text-2xl font-bold">
           {c.name || displayPhone(c.countryCode, c.phone)}
         </h1>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -257,7 +260,7 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
             </button>
           </div>
         )}
-        <Block title="Estado">
+        <Block>
           {c.status === "descartado" ? (
             <div className="space-y-3">
               <p className="text-sm">
@@ -293,14 +296,16 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setTypePicker(true)}
-                className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
-              >
-                <UserCheck className="size-4" />
-                {c.status === "activo" ? "Cambiar tipo" : "Constituir cliente"}
-              </button>
+              {c.status === "activo" && (
+                <button
+                  type="button"
+                  onClick={() => setTypePicker(true)}
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
+                >
+                  <UserCheck className="size-4" />
+                  Cambiar tipo
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setDiscardOpen(true)}
@@ -321,6 +326,8 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
             </div>
           )}
         </Block>
+
+        <LogModule c={c} />
 
         <ContactForm c={c} all={all} />
 
@@ -379,8 +386,6 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
             </div>
           </Block>
         )}
-
-        <LogModule c={c} />
 
         <button
           type="button"
@@ -602,7 +607,7 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
 
   return (
     <Block title="Información personal">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-3">
         <TextField
           id="f-name"
           label="Nombre del cliente"
@@ -644,18 +649,16 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
             Agregar teléfono ({phones.length}/3)
           </button>
         )}
-        <div className="col-span-2">
-          <TextField
-            id="f-note"
-            label="Nota"
-            value={note}
-            onChange={(v) => {
-              setNote(v);
-              setDirty(true);
-            }}
-            multiline
-          />
-        </div>
+        <TextField
+          id="f-note"
+          label="Nota"
+          value={note}
+          onChange={(v) => {
+            setNote(v);
+            setDirty(true);
+          }}
+          multiline
+        />
       </div>
       <button
         type="button"
@@ -672,14 +675,7 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
 
 function PropertiesSection({ c }: { c: Contact }) {
   const props = contactProperties(c);
-  const [editing, setEditing] = useState<OwnedProperty | null>(() =>
-    props.length === 0
-      ? {
-          id: uid(),
-          operation: c.clientType === 1 ? "venta" : c.clientType === 2 ? "arriendo" : "ambos",
-        }
-      : null,
-  );
+  const [editing, setEditing] = useState<OwnedProperty | null>(null);
   const saveProp = (p: OwnedProperty) => {
     const exists = props.some((x) => x.id === p.id);
     const next = exists ? props.map((x) => (x.id === p.id ? p : x)) : [...props, p];
@@ -745,7 +741,7 @@ function PropertiesSection({ c }: { c: Contact }) {
         className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1 rounded-xl border border-dashed border-warning text-sm font-semibold text-primary"
       >
         <Plus className="size-4" />
-        Agregar otro inmueble a este cliente
+        Agregar inmueble
       </button>
       <Drawer open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DrawerContent>
@@ -835,16 +831,8 @@ function PropertyForm({
           {isNew ? "Nuevo inmueble" : "Editar inmueble"}
         </DrawerTitle>
       </DrawerHeader>
-      <div className="grid grid-cols-2 gap-3">
-        <h3 className="section-heading col-span-2 font-display font-bold">
-          Información del inmueble
-        </h3>
-        <TextField
-          id="f-complex"
-          label="Nombre del conjunto"
-          value={p.complexName ?? ""}
-          onChange={(v) => up({ complexName: v || undefined })}
-        />
+      <div className="space-y-3">
+        <h3 className="section-heading font-display font-bold">Información general del inmueble</h3>
         <CatalogPicker
           label="Ciudad o municipio"
           value={p.city ?? ""}
@@ -886,20 +874,26 @@ function PropertyForm({
           </div>
         )}
         <TextField
+          id="f-complex"
+          label="Nombre del conjunto"
+          value={p.complexName ?? ""}
+          onChange={(v) => up({ complexName: v || undefined })}
+        />
+        <TextField
           id="f-dir"
           label="Dirección"
           value={p.address ?? ""}
           onChange={(v) => up({ address: v || undefined })}
         />
         {mapsQ && (
-          <div className="col-span-2 grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQ}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border text-sm font-semibold"
             >
-              <MapPin className="size-4" />
+              <img src="/google-maps.svg" alt="" className="size-6" />
               Google Maps
             </a>
             <a
@@ -908,14 +902,48 @@ function PropertyForm({
               rel="noreferrer"
               className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border text-sm font-semibold"
             >
-              <MapPin className="size-4" />
+              <img src="/waze.svg" alt="" className="size-6" />
               Waze
             </a>
           </div>
         )}
-        {quantity("rooms", "Número de habitaciones")}
-        {quantity("closets", "Número de closets")}
+        {clientType !== 2 && (
+          <NumberField
+            id="f-sale"
+            label="Precio de venta"
+            money
+            value={p.saleValue}
+            onChange={(v) => up({ saleValue: v })}
+          />
+        )}
+        {clientType !== 1 && (
+          <NumberField
+            id="f-rent"
+            label="Valor del arriendo"
+            money
+            value={p.rentValue}
+            onChange={(v) => up({ rentValue: v })}
+          />
+        )}
+        <NumberField
+          id="f-admin"
+          label="Valor administración"
+          money
+          value={p.adminFee}
+          onChange={(v) => up({ adminFee: v })}
+        />
+        <NumberField
+          id="f-area"
+          label="Área"
+          suffix="m²"
+          value={p.area}
+          onChange={(v) => up({ area: v })}
+        />
+        <h3 className="section-heading mt-2 font-display font-bold">Distribución del inmueble</h3>
+        {quantity("rooms", "Habitaciones")}
         {quantity("baths", "Baños")}
+        {quantity("parking", "Parqueaderos")}
+        {quantity("closets", "Closets")}
         {choose("duplex", "Dúplex", p.duplex)}
         {choose("serviceRoom", "Cuarto de servicio", p.serviceRoom)}
         {choose("study", "Estudio", p.study)}
@@ -936,56 +964,19 @@ function PropertyForm({
         {choose("bedroomHall", "Hall de habitaciones", p.bedroomHall)}
         {choose("intercom", "Citófono", p.intercom)}
         {choose("lighting", "Iluminación", p.lighting)}
-        {quantity("parking", "Parqueaderos")}
         {choose("parkingServitude", "Parqueadero con servidumbre", p.parkingServitude)}
         {choose("storage", "Bodega / depósito", p.storage)}
-        {clientType !== 2 && (
-          <NumberField
-            id="f-sale"
-            label="Precio de venta"
-            money
-            value={p.saleValue}
-            onChange={(v) => up({ saleValue: v })}
-          />
-        )}
         {clientType !== 1 && (
-          <>
-            <NumberField
-              id="f-rent"
-              label="Valor del arriendo"
-              money
-              value={p.rentValue}
-              onChange={(v) => up({ rentValue: v })}
-            />
-            {choose("adminIncluded", "El arriendo incluye administración", p.adminIncluded)}
-          </>
+          <>{choose("adminIncluded", "El arriendo incluye administración", p.adminIncluded)}</>
         )}
-        <NumberField
-          id="f-admin"
-          label="Valor administración"
-          money
-          value={p.adminFee}
-          onChange={(v) => up({ adminFee: v })}
+        <TextField
+          id="f-notes"
+          label="Notas adicionales"
+          multiline
+          value={p.notes ?? ""}
+          onChange={(v) => up({ notes: v || undefined })}
         />
-        <NumberField
-          id="f-area"
-          label="Área"
-          suffix="m²"
-          value={p.area}
-          onChange={(v) => up({ area: v })}
-        />
-        <div className="col-span-2">
-          <TextField
-            id="f-notes"
-            label="Notas adicionales"
-            multiline
-            value={p.notes ?? ""}
-            onChange={(v) => up({ notes: v || undefined })}
-          />
-        </div>
-        <h3 className="section-heading col-span-2 font-display font-bold">
-          Características del sector
-        </h3>
+        <h3 className="section-heading mt-2 font-display font-bold">Características del sector</h3>
         {choose("sectorAccessRoads", "Vías de acceso", p.sectorAccessRoads)}
         {choose("sectorShoppingCenters", "Centros comerciales", p.sectorShoppingCenters)}
         {choose("sectorSupermarkets", "Supermercados", p.sectorSupermarkets)}

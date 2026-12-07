@@ -115,7 +115,7 @@ function AdminPage() {
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-5">
-      <h1 className="font-display text-2xl font-bold">Panel de administrador</h1>
+      <h1 className="page-heading font-display text-2xl font-bold">Panel de administrador</h1>
 
       <section className="rounded-2xl border bg-card p-4">
         <h2 className="section-heading mb-3 text-xs font-bold uppercase tracking-wider">

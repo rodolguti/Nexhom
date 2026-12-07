@@ -79,7 +79,7 @@ function Reports() {
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-5">
-      <h1 className="font-display text-2xl font-bold">Reportes</h1>
+      <h1 className="page-heading font-display text-2xl font-bold">Reportes</h1>
       <section className="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-4">
         <label className="col-span-2 text-xs font-semibold">
           Tipo de cliente
