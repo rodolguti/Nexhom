@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   RotateCcw,
   Trash2,
   UserCheck,
-  UserX,
   Check,
   Plus,
   MessageCircle,
@@ -40,6 +41,7 @@ import {
   waLink,
 } from "@/lib/nexhom/rules";
 import { PhoneActions, useWaText } from "@/components/nexhom/PhoneActions";
+import { PropertyFormatTools } from "@/components/nexhom/PropertyFormatTools";
 import { OwnerMiniCard, StatusBadge, TypeBadge } from "@/components/nexhom/ContactCard";
 import { Field, NumberField, TextField, inputCls } from "@/components/nexhom/fields";
 import { VoiceButton, appendText } from "@/components/nexhom/VoiceButton";
@@ -197,6 +199,14 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
   );
   const linkedOwners = all.filter((x) => c.linkedOwnerIds.includes(x.id));
   const interested = all.filter((x) => x.linkedOwnerIds.includes(c.id));
+  const unlinkListing = (owner: Contact, propertyId: string) => {
+    const propertyIds = (c.linkedPropertyIds ?? []).filter((id) => id !== propertyId);
+    const stillHasOwnerListings = contactProperties(owner).some((p) => propertyIds.includes(p.id));
+    const linkedOwnerIds = stillHasOwnerListings
+      ? c.linkedOwnerIds
+      : c.linkedOwnerIds.filter((id) => id !== owner.id);
+    actions.updateContact(c.id, { linkedPropertyIds: propertyIds, linkedOwnerIds });
+  };
 
   const constitute = (t: ClientType) => {
     const ok = actions.updateContact(c.id, {
@@ -306,14 +316,6 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
                   Cambiar tipo
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setDiscardOpen(true)}
-                className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold"
-              >
-                <UserX className="size-4" />
-                Descartar
-              </button>
               {c.status === "activo" && (
                 <button
                   type="button"
@@ -334,24 +336,68 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
         {c.clientType && OWNER_CLIENT_TYPES.includes(c.clientType) && <PropertiesSection c={c} />}
 
         {(c.clientType === 4 || c.clientType === 5) && (
-          <Block
-            title={c.clientType === 4 ? "Inmuebles de interés" : "Inmuebles que pueden encajar"}
-          >
-            <div className="space-y-2">
-              {linkedOwners.map((o) => (
-                <OwnerMiniCard
-                  key={o.id}
-                  c={o}
-                  propertyIds={(c.linkedPropertyIds ?? []).filter((pid) =>
-                    contactProperties(o).some((p) => p.id === pid),
-                  )}
-                />
-              ))}
-              {linkedOwners.length === 0 && (
-                <p className="text-sm text-muted-foreground">Sin inmuebles vinculados.</p>
-              )}
-            </div>
-            <PropertyPicker c={c} owners={owners} />
+          <Block {...(c.clientType === 5 ? {} : { title: "Inmuebles de interés" })}>
+            {c.clientType === 5 && (
+              <PropertyPicker
+                c={c}
+                owners={owners}
+                triggerLabel="Inmuebles que pueden encajar"
+                heading
+              />
+            )}
+            {c.clientType === 4 ? (
+              <div className="space-y-2">
+                {linkedOwners.map((o) => (
+                  <OwnerMiniCard
+                    key={o.id}
+                    c={o}
+                    propertyIds={(c.linkedPropertyIds ?? []).filter((pid) =>
+                      contactProperties(o).some((p) => p.id === pid),
+                    )}
+                  />
+                ))}
+                {linkedOwners.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Sin inmuebles vinculados.</p>
+                )}
+                <PropertyPicker c={c} owners={owners} />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {linkedOwners.flatMap((owner) =>
+                  contactProperties(owner)
+                    .filter((property) => (c.linkedPropertyIds ?? []).includes(property.id))
+                    .map((property) => (
+                      <div
+                        key={property.id}
+                        className="flex items-center gap-3 rounded-xl border p-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">
+                            {property.neighborhood || "Sin barrio"}
+                            {property.address ? ` · ${property.address}` : ""}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {owner.name || displayPhone(owner.countryCode, owner.phone)} ·{" "}
+                            {OPERATION_LABELS[property.operation]}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => unlinkListing(owner, property.id)}
+                          aria-label="Desvincular inmueble"
+                          title="Desvincular inmueble"
+                          className="grid size-9 shrink-0 place-items-center rounded-full border text-destructive"
+                        >
+                          <X className="size-4" />
+                        </button>
+                      </div>
+                    )),
+                )}
+                {(!c.linkedPropertyIds || c.linkedPropertyIds.length === 0) && (
+                  <p className="text-sm text-muted-foreground">Sin inmuebles vinculados.</p>
+                )}
+              </div>
+            )}
           </Block>
         )}
 
@@ -387,21 +433,31 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
           </Block>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              window.confirm("¿Eliminar este contacto y todo su historial? No se puede deshacer.")
-            ) {
-              void actions.deleteContact(c.id);
-              navigate({ to: "/directorio" });
-            }
-          }}
-          className="mx-auto flex items-center gap-1.5 py-3 text-sm font-semibold text-destructive"
-        >
-          <Trash2 className="size-4" />
-          Eliminar contacto
-        </button>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setDiscardOpen(true)}
+            className="h-12 rounded-xl border text-sm font-bold text-warning-ink"
+          >
+            Descartar cliente
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (
+                window.confirm("¿Eliminar este cliente y todo su historial? No se puede deshacer.")
+              ) {
+                void actions.deleteContact(c.id).then(async (ok) => {
+                  if (ok) await navigate({ to: "/directorio" });
+                });
+              }
+            }}
+            className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border text-sm font-bold text-destructive"
+          >
+            <Trash2 className="size-4" />
+            Eliminar cliente
+          </button>
+        </div>
       </div>
 
       <Drawer open={typePicker} onOpenChange={setTypePicker}>
@@ -518,10 +574,10 @@ function PhoneRowEditor({
         </select>
         <input
           aria-label={`Número ${idx + 1}`}
-          inputMode="tel"
-          maxLength={14}
+          inputMode="numeric"
+          maxLength={10}
           value={row.phone}
-          onChange={(e) => onChange({ ...row, phone: e.target.value })}
+          onChange={(e) => onChange({ ...row, phone: cleanDigits(e.target.value).slice(0, 10) })}
           className={`${inputCls} font-mono`}
         />
       </div>
@@ -566,6 +622,17 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
   const [note, setNote] = useState(c.note ?? "");
   const [phones, setPhones] = useState<PhoneRow[]>(init);
   const [dirty, setDirty] = useState(false);
+  const [step, setStep] = useState(0);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const finishSwipe = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.25) setStep(dx < 0 ? 1 : 0);
+  };
   const waText = useWaText(c);
   useEffect(() => {
     setDirty(false);
@@ -607,58 +674,121 @@ function ContactForm({ c, all }: { c: Contact; all: Contact[] }) {
 
   return (
     <Block title="Información personal">
-      <div className="space-y-3">
-        <TextField
-          id="f-name"
-          label="Nombre del cliente"
-          value={name}
-          onChange={(v) => {
-            setName(v);
-            setDirty(true);
-          }}
-        />
-        {phones.map((row, i) => (
-          <PhoneRowEditor
-            key={i}
-            idx={i}
-            row={row}
-            all={all}
-            selfId={c.id}
-            waText={waText}
-            onChange={(r) => {
-              setPhones(phones.map((x, j) => (j === i ? r : x)));
-              setDirty(true);
-            }}
-            {...(i > 0
-              ? {
-                  onRemove: () => {
-                    setPhones(phones.filter((_, j) => j !== i));
-                    setDirty(true);
-                  },
-                }
-              : {})}
-          />
-        ))}
-        {phones.length < 3 && (
-          <button
-            type="button"
-            onClick={() => setPhones([...phones, { countryCode: c.countryCode, phone: "" }])}
-            className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl border border-dashed text-sm font-semibold text-primary"
-          >
-            <Plus className="size-4" />
-            Agregar teléfono ({phones.length}/3)
-          </button>
+      <div
+        className="min-h-[20rem] space-y-3"
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          if (touch) swipeStart.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={finishSwipe}
+      >
+        <h3 className="section-heading">Información personal</h3>
+        {step === 0 && (
+          <>
+            <TextField
+              id="f-name"
+              label="Nombre del cliente"
+              value={name}
+              onChange={(v) => {
+                setName(v);
+                setDirty(true);
+              }}
+            />
+            {phones.slice(0, 1).map((row, i) => (
+              <PhoneRowEditor
+                key={i}
+                idx={i}
+                row={row}
+                all={all}
+                selfId={c.id}
+                waText={waText}
+                onChange={(r) => {
+                  setPhones(phones.map((x, j) => (j === i ? r : x)));
+                  setDirty(true);
+                }}
+                {...(i > 0
+                  ? {
+                      onRemove: () => {
+                        setPhones(phones.filter((_, j) => j !== i));
+                        setDirty(true);
+                      },
+                    }
+                  : {})}
+              />
+            ))}
+            {phones.length < 3 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPhones([...phones, { countryCode: c.countryCode, phone: "" }]);
+                  setStep(1);
+                }}
+                className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl border border-dashed text-sm font-semibold text-primary"
+              >
+                <Plus className="size-4" />
+                Agregar teléfono ({phones.length}/3)
+              </button>
+            )}
+          </>
         )}
-        <TextField
-          id="f-note"
-          label="Nota"
-          value={note}
-          onChange={(v) => {
-            setNote(v);
-            setDirty(true);
-          }}
-          multiline
-        />
+        {step === 1 && (
+          <>
+            <div className="space-y-3">
+              {phones.slice(1).map((row, index) => {
+                const i = index + 1;
+                return (
+                  <PhoneRowEditor
+                    key={i}
+                    idx={i}
+                    row={row}
+                    all={all}
+                    selfId={c.id}
+                    waText={waText}
+                    onChange={(r) => {
+                      setPhones(phones.map((x, j) => (j === i ? r : x)));
+                      setDirty(true);
+                    }}
+                    onRemove={() => {
+                      setPhones(phones.filter((_, j) => j !== i));
+                      setDirty(true);
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <TextField
+              id="f-note"
+              label="Nota"
+              value={note}
+              onChange={(v) => {
+                setNote(v);
+                setDirty(true);
+              }}
+              multiline
+            />
+          </>
+        )}
+      </div>
+      <div className="mt-3 flex items-center justify-between">
+        <button
+          type="button"
+          disabled={step === 0}
+          onClick={() => setStep(0)}
+          className="inline-flex h-9 items-center gap-1 rounded-lg border px-3 text-sm font-semibold disabled:opacity-40"
+        >
+          <ChevronLeft className="size-4" />
+          Anterior
+        </button>
+        <span className="text-xs font-semibold text-muted-foreground">{step + 1} de 2</span>
+        <button
+          type="button"
+          disabled={step === 1}
+          onClick={() => setStep(1)}
+          className="inline-flex h-9 items-center gap-1 rounded-lg border px-3 text-sm font-semibold disabled:opacity-40"
+        >
+          Siguiente
+          <ChevronRight className="size-4" />
+        </button>
       </div>
       <button
         type="button"
@@ -748,6 +878,7 @@ function PropertiesSection({ c }: { c: Contact }) {
           {editing && (
             <PropertyForm
               key={editing.id}
+              owner={c}
               initial={editing}
               clientType={c.clientType as 1 | 2 | 3}
               isNew={!props.some((x) => x.id === editing.id)}
@@ -762,12 +893,14 @@ function PropertiesSection({ c }: { c: Contact }) {
 }
 
 function PropertyForm({
+  owner,
   initial,
   clientType,
   isNew,
   onSave,
   onRemove,
 }: {
+  owner: Contact;
   initial: OwnedProperty;
   clientType: 1 | 2 | 3;
   isNew: boolean;
@@ -778,6 +911,19 @@ function PropertyForm({
     ...initial,
     operation: clientType === 1 ? "venta" : clientType === 2 ? "arriendo" : "ambos",
   });
+  const [step, setStep] = useState(0);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const setSwipeStep = (next: number) => setStep(Math.max(0, Math.min(5, next)));
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.25)
+      setSwipeStep(step + (dx < 0 ? 1 : -1));
+  };
   const up = (patch: Partial<OwnedProperty>) => setP((x) => ({ ...x, ...patch }));
   const mapsQ = encodeURIComponent(
     `${p.address ?? ""} ${p.neighborhood ?? ""} ${p.city ?? ""}`.trim(),
@@ -831,168 +977,241 @@ function PropertyForm({
           {isNew ? "Nuevo inmueble" : "Editar inmueble"}
         </DrawerTitle>
       </DrawerHeader>
-      <div className="space-y-3">
-        <h3 className="section-heading font-display font-bold">Información general del inmueble</h3>
-        <CatalogPicker
-          label="Ciudad o municipio"
-          value={p.city ?? ""}
-          options={municipalityOptions}
-          onSelect={(value) => {
-            const found = municipalities.find((x) => `${x.nom_mpio}, ${x.dpto}` === value);
-            up(
-              found
-                ? {
-                    city: value,
-                    cityCode: found.cod_mpio,
-                    department: found.dpto,
-                    ...(value !== p.city ? { neighborhood: undefined } : {}),
-                  }
-                : { city: undefined, cityCode: undefined, department: undefined },
-            );
-          }}
-        />
-        {cityCode && neighborhoodOptions.length > 0 ? (
-          <CatalogPicker
-            label="Barrio"
-            value={p.neighborhood ?? ""}
-            options={neighborhoodOptions}
-            onSelect={(value) => up({ neighborhood: value })}
-          />
-        ) : (
-          <div>
-            <TextField
-              id="f-barrio"
-              label="Barrio"
-              value={p.neighborhood ?? ""}
-              onChange={(v) => up({ neighborhood: v || undefined })}
+      <div
+        className="min-h-[25rem] space-y-3"
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          if (touch) swipeStart.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={handleTouchEnd}
+      >
+        {step <= 1 && (
+          <h3 className="section-heading font-display font-bold">
+            Información general del inmueble
+          </h3>
+        )}
+        {step === 0 && (
+          <>
+            <CatalogPicker
+              label="Ciudad o municipio"
+              value={p.city ?? ""}
+              options={municipalityOptions}
+              onSelect={(value) => {
+                const found = municipalities.find((x) => `${x.nom_mpio}, ${x.dpto}` === value);
+                up(
+                  found
+                    ? {
+                        city: value,
+                        cityCode: found.cod_mpio,
+                        department: found.dpto,
+                        ...(value !== p.city ? { neighborhood: undefined } : {}),
+                      }
+                    : { city: undefined, cityCode: undefined, department: undefined },
+                );
+              }}
             />
-            {cityCode && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                No hay barrios en el catálogo para este municipio; puedes escribirlo libremente.
-              </p>
+            {cityCode && neighborhoodOptions.length > 0 ? (
+              <CatalogPicker
+                label="Barrio"
+                value={p.neighborhood ?? ""}
+                options={neighborhoodOptions}
+                onSelect={(value) => up({ neighborhood: value })}
+              />
+            ) : (
+              <div>
+                <TextField
+                  id="f-barrio"
+                  label="Barrio"
+                  value={p.neighborhood ?? ""}
+                  onChange={(v) => up({ neighborhood: v || undefined })}
+                />
+                {cityCode && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    No hay barrios en el catálogo para este municipio; puedes escribirlo libremente.
+                  </p>
+                )}
+              </div>
             )}
-          </div>
+            <TextField
+              id="f-complex"
+              label="Nombre del conjunto"
+              value={p.complexName ?? ""}
+              onChange={(v) => up({ complexName: v || undefined })}
+            />
+            <TextField
+              id="f-dir"
+              label="Dirección"
+              value={p.address ?? ""}
+              onChange={(v) => up({ address: v || undefined })}
+            />
+            {mapsQ && (
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${mapsQ}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-[#4285F4] bg-[#4285F4] text-sm font-semibold text-white"
+                >
+                  <img src="/google-maps.svg" alt="" className="size-6" />
+                  Google Maps
+                </a>
+                <a
+                  href={`https://waze.com/ul?q=${mapsQ}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-[#33CCFF] bg-[#33CCFF] text-sm font-semibold text-[#263238]"
+                >
+                  <img src="/waze.svg" alt="" className="size-6" />
+                  Waze
+                </a>
+              </div>
+            )}
+          </>
         )}
-        <TextField
-          id="f-complex"
-          label="Nombre del conjunto"
-          value={p.complexName ?? ""}
-          onChange={(v) => up({ complexName: v || undefined })}
-        />
-        <TextField
-          id="f-dir"
-          label="Dirección"
-          value={p.address ?? ""}
-          onChange={(v) => up({ address: v || undefined })}
-        />
-        {mapsQ && (
+        {step === 1 && (
+          <>
+            {clientType !== 2 && (
+              <NumberField
+                id="f-sale"
+                label="Precio de venta"
+                money
+                value={p.saleValue}
+                onChange={(v) => up({ saleValue: v })}
+              />
+            )}
+            {clientType !== 1 && (
+              <NumberField
+                id="f-rent"
+                label="Valor del arriendo"
+                money
+                value={p.rentValue}
+                onChange={(v) => up({ rentValue: v })}
+              />
+            )}
+            <NumberField
+              id="f-admin"
+              label="Valor administración"
+              money
+              value={p.adminFee}
+              onChange={(v) => up({ adminFee: v })}
+            />
+            <NumberField
+              id="f-area"
+              label="Área"
+              suffix="m²"
+              value={p.area}
+              onChange={(v) => up({ area: v })}
+            />
+          </>
+        )}
+        {(step === 2 || step === 3 || step === 4) && (
+          <h3 className="section-heading mt-2 font-display font-bold">Distribución del inmueble</h3>
+        )}
+        {step === 2 && (
+          <>
+            {quantity("rooms", "Habitaciones")}
+            {quantity("baths", "Baños")}
+            {quantity("parking", "Parqueaderos")}
+            {quantity("closets", "Closets")}
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {choose("duplex", "Dúplex", p.duplex)}
+              {choose("serviceRoom", "Cuarto de servicio", p.serviceRoom)}
+              {choose("study", "Estudio", p.study)}
+              {choose("jacuzzi", "Jacuzzi", p.jacuzzi)}
+              {choose("sauna", "Sauna", p.sauna)}
+              {choose("livingDining", "Sala-comedor", p.livingDining)}
+              {choose("auxiliaryDining", "Comedor auxiliar", p.auxiliaryDining)}
+              {choose("americanKitchen", "Cocina americana", p.americanKitchen)}
+              {choose("laundryArea", "Zona de lavandería", p.laundryArea)}
+            </div>
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {choose("fireplace", "Chimenea", p.fireplace)}
+              {choose("bar", "Bar", p.bar)}
+              {choose("balcony", "Balcón", p.balcony)}
+              {choose("terrace", "Terraza", p.terrace)}
+              {choose("gasStove", "Estufa a gas", p.gasStove)}
+              {choose("gasHeater", "Calentador a gas", p.gasHeater)}
+              {choose("garden", "Jardín", p.garden)}
+              {choose("entranceHall", "Hall de entrada", p.entranceHall)}
+              {choose("bedroomHall", "Hall de habitaciones", p.bedroomHall)}
+              {choose("intercom", "Citófono", p.intercom)}
+              {choose("lighting", "Iluminación", p.lighting)}
+              {choose("parkingServitude", "Parqueadero con servidumbre", p.parkingServitude)}
+              {choose("storage", "Bodega / depósito", p.storage)}
+              {clientType !== 1 && (
+                <>
+                  {choose("adminIncluded", "El arriendo incluye administración", p.adminIncluded)}
+                </>
+              )}
+            </div>
+            <TextField
+              id="f-notes"
+              label="Notas adicionales"
+              multiline
+              value={p.notes ?? ""}
+              onChange={(v) => up({ notes: v || undefined })}
+            />
+          </>
+        )}
+        {step === 5 && (
+          <h3 className="section-heading mt-2 font-display font-bold">
+            Características del sector
+          </h3>
+        )}
+        {step === 5 && (
           <div className="grid grid-cols-2 gap-2">
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${mapsQ}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border text-sm font-semibold"
-            >
-              <img src="/google-maps.svg" alt="" className="size-6" />
-              Google Maps
-            </a>
-            <a
-              href={`https://waze.com/ul?q=${mapsQ}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border text-sm font-semibold"
-            >
-              <img src="/waze.svg" alt="" className="size-6" />
-              Waze
-            </a>
+            {choose("sectorAccessRoads", "Vías de acceso", p.sectorAccessRoads)}
+            {choose("sectorShoppingCenters", "Centros comerciales", p.sectorShoppingCenters)}
+            {choose("sectorSupermarkets", "Supermercados", p.sectorSupermarkets)}
+            {choose("sectorPublicTransport", "Transporte público", p.sectorPublicTransport)}
+            {choose("sectorParks", "Parques", p.sectorParks)}
+            {choose("sectorSchools", "Colegios", p.sectorSchools)}
+            {choose("sectorHospitals", "Hospitales", p.sectorHospitals)}
           </div>
         )}
-        {clientType !== 2 && (
-          <NumberField
-            id="f-sale"
-            label="Precio de venta"
-            money
-            value={p.saleValue}
-            onChange={(v) => up({ saleValue: v })}
-          />
+      </div>
+      {step === 5 && <PropertyFormatTools contact={owner} property={p} />}
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setSwipeStep(step - 1)}
+          disabled={step === 0}
+          className="inline-flex h-10 items-center gap-1 rounded-lg border px-3 text-sm font-semibold disabled:opacity-40"
+        >
+          <ChevronLeft className="size-4" />
+          Anterior
+        </button>
+        <span className="text-xs font-semibold text-muted-foreground">{step + 1} de 6</span>
+        {step < 5 ? (
+          <button
+            type="button"
+            onClick={() => setSwipeStep(step + 1)}
+            className="inline-flex h-10 items-center gap-1 rounded-lg border px-3 text-sm font-semibold"
+          >
+            Siguiente
+            <ChevronRight className="size-4" />
+          </button>
+        ) : (
+          <span />
         )}
-        {clientType !== 1 && (
-          <NumberField
-            id="f-rent"
-            label="Valor del arriendo"
-            money
-            value={p.rentValue}
-            onChange={(v) => up({ rentValue: v })}
-          />
-        )}
-        <NumberField
-          id="f-admin"
-          label="Valor administración"
-          money
-          value={p.adminFee}
-          onChange={(v) => up({ adminFee: v })}
-        />
-        <NumberField
-          id="f-area"
-          label="Área"
-          suffix="m²"
-          value={p.area}
-          onChange={(v) => up({ area: v })}
-        />
-        <h3 className="section-heading mt-2 font-display font-bold">Distribución del inmueble</h3>
-        {quantity("rooms", "Habitaciones")}
-        {quantity("baths", "Baños")}
-        {quantity("parking", "Parqueaderos")}
-        {quantity("closets", "Closets")}
-        {choose("duplex", "Dúplex", p.duplex)}
-        {choose("serviceRoom", "Cuarto de servicio", p.serviceRoom)}
-        {choose("study", "Estudio", p.study)}
-        {choose("jacuzzi", "Jacuzzi", p.jacuzzi)}
-        {choose("sauna", "Sauna", p.sauna)}
-        {choose("livingDining", "Sala-comedor", p.livingDining)}
-        {choose("auxiliaryDining", "Comedor auxiliar", p.auxiliaryDining)}
-        {choose("americanKitchen", "Cocina americana", p.americanKitchen)}
-        {choose("laundryArea", "Zona de lavandería", p.laundryArea)}
-        {choose("fireplace", "Chimenea", p.fireplace)}
-        {choose("bar", "Bar", p.bar)}
-        {choose("balcony", "Balcón", p.balcony)}
-        {choose("terrace", "Terraza", p.terrace)}
-        {choose("gasStove", "Estufa a gas", p.gasStove)}
-        {choose("gasHeater", "Calentador a gas", p.gasHeater)}
-        {choose("garden", "Jardín", p.garden)}
-        {choose("entranceHall", "Hall de entrada", p.entranceHall)}
-        {choose("bedroomHall", "Hall de habitaciones", p.bedroomHall)}
-        {choose("intercom", "Citófono", p.intercom)}
-        {choose("lighting", "Iluminación", p.lighting)}
-        {choose("parkingServitude", "Parqueadero con servidumbre", p.parkingServitude)}
-        {choose("storage", "Bodega / depósito", p.storage)}
-        {clientType !== 1 && (
-          <>{choose("adminIncluded", "El arriendo incluye administración", p.adminIncluded)}</>
-        )}
-        <TextField
-          id="f-notes"
-          label="Notas adicionales"
-          multiline
-          value={p.notes ?? ""}
-          onChange={(v) => up({ notes: v || undefined })}
-        />
-        <h3 className="section-heading mt-2 font-display font-bold">Características del sector</h3>
-        {choose("sectorAccessRoads", "Vías de acceso", p.sectorAccessRoads)}
-        {choose("sectorShoppingCenters", "Centros comerciales", p.sectorShoppingCenters)}
-        {choose("sectorSupermarkets", "Supermercados", p.sectorSupermarkets)}
-        {choose("sectorPublicTransport", "Transporte público", p.sectorPublicTransport)}
-        {choose("sectorParks", "Parques", p.sectorParks)}
-        {choose("sectorSchools", "Colegios", p.sectorSchools)}
-        {choose("sectorHospitals", "Hospitales", p.sectorHospitals)}
       </div>
       <button
         type="button"
+        hidden={step !== 5}
         onClick={() => onSave({ ...normalizeProperty(p), id: p.id })}
         className="mt-4 h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground"
       >
         Guardar inmueble
       </button>
-      {!isNew && (
+      {!isNew && step === 5 && (
         <button
           type="button"
           onClick={onRemove}
@@ -1005,8 +1224,19 @@ function PropertyForm({
   );
 }
 
-function PropertyPicker({ c, owners }: { c: Contact; owners: Contact[] }) {
+function PropertyPicker({
+  c,
+  owners,
+  triggerLabel = "Vincular / desvincular inmuebles",
+  heading = false,
+}: {
+  c: Contact;
+  owners: Contact[];
+  triggerLabel?: string;
+  heading?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const pids = c.linkedPropertyIds ?? [];
   const toggleProp = (owner: Contact, pid: string) => {
     const set = new Set(pids);
@@ -1033,16 +1263,26 @@ function PropertyPicker({ c, owners }: { c: Contact; owners: Contact[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 h-11 w-full rounded-xl border border-dashed text-sm font-semibold text-primary"
+        className={
+          heading
+            ? "section-heading mb-3 w-full text-left"
+            : "mt-3 h-11 w-full rounded-xl border border-dashed text-sm font-semibold text-primary"
+        }
       >
-        Vincular / desvincular inmuebles
+        {triggerLabel}
       </button>
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent>
           <div className="mx-auto max-h-[75vh] w-full max-w-md overflow-y-auto px-5 pb-8">
             <DrawerHeader className="px-0 text-left">
-              <DrawerTitle className="font-display text-xl">Inmuebles de propietarios</DrawerTitle>
+              <DrawerTitle className="font-display text-xl">Directorio de inmuebles</DrawerTitle>
             </DrawerHeader>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por nombre, barrio o dirección"
+              className="mb-3 h-11 w-full rounded-xl border bg-card px-3"
+            />
             {owners.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 Aún no hay clientes tipo 1, 2 o 3 activos.
@@ -1050,7 +1290,18 @@ function PropertyPicker({ c, owners }: { c: Contact; owners: Contact[] }) {
             )}
             <div className="space-y-3">
               {owners.map((o) => {
-                const props = contactProperties(o);
+                const ownerMatches = `${o.name ?? ""} ${o.phone}`
+                  .toLocaleLowerCase()
+                  .includes(query.trim().toLocaleLowerCase());
+                const props = contactProperties(o).filter(
+                  (p) =>
+                    !query.trim() ||
+                    ownerMatches ||
+                    `${p.neighborhood ?? ""} ${p.address ?? ""} ${p.complexName ?? ""}`
+                      .toLocaleLowerCase()
+                      .includes(query.trim().toLocaleLowerCase()),
+                );
+                if (query.trim() && !ownerMatches && props.length === 0) return null;
                 const ownerOn = c.linkedOwnerIds.includes(o.id);
                 return (
                   <div key={o.id} className="rounded-xl border p-3">
@@ -1096,6 +1347,18 @@ function PropertyPicker({ c, owners }: { c: Contact; owners: Contact[] }) {
                 );
               })}
             </div>
+            {query.trim() &&
+              !owners.some((o) =>
+                `${o.name ?? ""} ${o.phone} ${contactProperties(o)
+                  .map((p) => `${p.neighborhood ?? ""} ${p.address ?? ""} ${p.complexName ?? ""}`)
+                  .join(" ")}`
+                  .toLocaleLowerCase()
+                  .includes(query.trim().toLocaleLowerCase()),
+              ) && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  No hay inmuebles con ese criterio.
+                </p>
+              )}
           </div>
         </DrawerContent>
       </Drawer>
@@ -1104,46 +1367,63 @@ function PropertyPicker({ c, owners }: { c: Contact; owners: Contact[] }) {
 }
 
 function LogModule({ c }: { c: Contact }) {
-  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"schedule" | "result" | null>(null);
+  const [resultLogId, setResultLogId] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [performedAt, setPerformedAt] = useState(() => toLocalDateTime(new Date()));
+  const [scheduledAt, setScheduledAt] = useState(() =>
+    toLocalDateTime(new Date(Date.now() + 60 * 60_000)),
+  );
+  const [nextDetail, setNextDetail] = useState("");
   const na = nextAction(c);
+  const plannedLogs = c.logs.filter((log) => !!log.nextAt && !log.resultText?.trim());
 
-  const save = () => {
-    if (!text.trim()) {
-      toast.error("Escribe el detalle de la gestión");
-      return;
-    }
-    const date = new Date(performedAt);
-    if (!performedAt || Number.isNaN(date.getTime())) {
-      toast.error("Selecciona la fecha y hora de la gestión");
+  const saveSchedule = () => {
+    const date = new Date(scheduledAt);
+    if (!scheduledAt || Number.isNaN(date.getTime()) || date <= new Date()) {
+      toast.error("La próxima gestión debe tener una fecha y hora futuras");
       return;
     }
     const ok = actions.addLog(c.id, {
       tags: [],
-      text: text.trim(),
-      performedAt: date.toISOString(),
+      text: "",
+      nextAt: date.toISOString(),
+      nextDetail: nextDetail.trim() || undefined,
     });
     if (!ok) return;
+    setNextDetail("");
+    setFormMode(null);
+    toast.success("Próxima gestión programada");
+  };
+
+  const saveResult = () => {
+    if (!text.trim()) {
+      toast.error("Escribe el resultado de la gestión");
+      return;
+    }
+    if (!resultLogId) return;
+    const ok = actions.updateLog(c.id, resultLogId, {
+      resultText: text.trim(),
+      resultAt: new Date().toISOString(),
+    });
+    if (!ok) {
+      toast.error("No se pudo guardar el resultado");
+      return;
+    }
     setText("");
-    setFormOpen(false);
-    setPerformedAt(toLocalDateTime(new Date()));
-    toast.success("Gestión registrada");
+    setResultLogId(null);
+    setFormMode(null);
+    toast.success("Resultado guardado en el historial");
   };
 
   return (
     <Block title="Historial de gestiones">
-      {na && (
-        <button
-          type="button"
-          onClick={() => setFormOpen(true)}
-          className="mb-4 w-full rounded-xl border-l-4 border-warning bg-warning/10 p-3 text-left"
-        >
+      {plannedLogs.map((log) => (
+        <div key={log.id} className="mb-3 rounded-xl border-l-4 border-warning bg-warning/10 p-3">
           <span className="section-heading mb-2 block text-xs font-bold uppercase tracking-wide">
-            Próxima gestión · Abrir para registrar
+            Próxima gestión
           </span>
           <span className="block font-semibold capitalize">
-            {new Date(na.at).toLocaleString("es-CO", {
+            {new Date(log.nextAt!).toLocaleString("es-CO", {
               weekday: "long",
               day: "numeric",
               month: "short",
@@ -1151,15 +1431,25 @@ function LogModule({ c }: { c: Contact }) {
               minute: "2-digit",
             })}
           </span>
-          {na.detail && <span className="block text-sm">{na.detail}</span>}
-        </button>
-      )}
-      {formOpen ? (
+          {log.nextDetail && <span className="block text-sm">{log.nextDetail}</span>}
+          <button
+            type="button"
+            onClick={() => {
+              setResultLogId(log.id);
+              setFormMode("result");
+            }}
+            className="mt-3 h-10 w-full rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground"
+          >
+            Registrar resultado
+          </button>
+        </div>
+      ))}
+      {formMode === "result" ? (
         <div className="space-y-3">
           <div>
             <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
               <label htmlFor="log-text" className="text-sm font-semibold">
-                Gestión realizada hoy
+                Resultado de la gestión
               </label>
               <VoiceButton onText={(t) => setText((v) => appendText(v, t))} />
             </div>
@@ -1171,28 +1461,61 @@ function LogModule({ c }: { c: Contact }) {
               className="w-full rounded-xl border bg-card p-3 text-base outline-hidden focus:ring-2 focus:ring-ring"
             />
           </div>
-          <Field label="Fecha y hora de la gestión" htmlFor="log-performed-at">
-            <input
-              id="log-performed-at"
-              type="datetime-local"
-              value={performedAt}
-              onChange={(e) => setPerformedAt(e.target.value)}
-              className={inputCls}
-            />
-          </Field>
           <button
             type="button"
-            onClick={save}
+            onClick={saveResult}
             className="h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground"
           >
-            Guardar gestión
+            Guardar resultado
           </button>
           <button
             type="button"
             onClick={() => {
-              setFormOpen(false);
+              setFormMode(null);
+              setResultLogId(null);
               setText("");
             }}
+            className="h-10 w-full text-sm font-semibold text-muted-foreground"
+          >
+            Cancelar
+          </button>
+        </div>
+      ) : formMode === "schedule" ? (
+        <div className="space-y-3">
+          <Field label="Fecha y hora" htmlFor="log-next-at">
+            <input
+              id="log-next-at"
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <div>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label htmlFor="log-next-detail" className="text-sm font-semibold">
+                ¿Qué se hará?
+              </label>
+              <VoiceButton onText={(t) => setNextDetail((v) => appendText(v, t))} />
+            </div>
+            <textarea
+              id="log-next-detail"
+              rows={2}
+              value={nextDetail}
+              onChange={(e) => setNextDetail(e.target.value)}
+              className="w-full rounded-xl border bg-card p-3 text-base"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={saveSchedule}
+            className="h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground"
+          >
+            Guardar próxima gestión
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormMode(null)}
             className="h-10 w-full text-sm font-semibold text-muted-foreground"
           >
             Cancelar
@@ -1201,10 +1524,11 @@ function LogModule({ c }: { c: Contact }) {
       ) : (
         <button
           type="button"
-          onClick={() => setFormOpen(true)}
+          disabled={!!na}
+          onClick={() => setFormMode("schedule")}
           className="h-11 w-full rounded-xl border border-dashed text-sm font-semibold text-primary"
         >
-          Agregar gestión
+          Registrar próxima gestión
         </button>
       )}
 
@@ -1237,6 +1561,21 @@ function LogModule({ c }: { c: Contact }) {
                   })}
                   {l.nextDetail ? `: ${l.nextDetail}` : ""}
                 </p>
+              )}
+              {l.resultText && (
+                <div className="mt-2 rounded-lg bg-secondary p-3">
+                  <p className="text-xs font-bold">Resultado</p>
+                  <p className="text-sm">{l.resultText}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {new Date(l.resultAt ?? l.createdAt).toLocaleString("es-CO", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
               )}
             </li>
           ))}

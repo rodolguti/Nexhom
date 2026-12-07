@@ -10,7 +10,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
-import { nextAction, displayPhone, contactProperties } from "@/lib/nexhom/rules";
+import { displayPhone, contactProperties } from "@/lib/nexhom/rules";
 import { PhoneActions } from "@/components/nexhom/PhoneActions";
 import { TypeBadge, ContactCard } from "@/components/nexhom/ContactCard";
 import { openQuickCapture } from "@/components/nexhom/QuickCapture";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/hoy")({
   component: Today,
 });
 
-type Item = { c: Contact; at: Date; detail: string };
+type Item = { c: Contact; logId: string; at: Date; detail: string };
 type View = "inicio" | "hoy" | "atrasadas" | "por_contactar";
 
 function Today() {
@@ -43,13 +43,23 @@ function Today() {
   const items: Item[] = contacts
     .filter((c) => c.status !== "descartado")
     .flatMap((c) => {
-      const na = nextAction(c);
-      return na ? [{ c, at: new Date(na.at), detail: na.detail }] : [];
+      return c.logs
+        .filter((log) => !!log.nextAt && !log.resultText?.trim())
+        .map((log) => ({
+          c,
+          logId: log.id,
+          at: new Date(log.nextAt!),
+          detail: log.nextDetail ?? "",
+        }));
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   const overdue = items.filter((i) => i.at < start);
-  const today = items.filter((i) => i.at >= start && i.at < new Date(start.getTime() + 86400000));
-  const pending = contacts.filter((c) => c.status === "por_contactar");
+  const tomorrow = new Date(start);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const today = items.filter((i) => i.at >= start && i.at < tomorrow);
+  const overdueContacts = new Set(overdue.map((item) => item.c.id)).size;
+  const todayContacts = new Set(today.map((item) => item.c.id)).size;
+  const pending = contacts.filter((c) => c.status !== "descartado" && c.logs.length === 0);
   const dateLabel = now.toLocaleDateString("es-CO", {
     weekday: "long",
     day: "numeric",
@@ -76,15 +86,15 @@ function Today() {
         <h1 className="page-heading font-display text-xl font-bold">{title}</h1>
         <p className="text-sm text-muted-foreground">
           {view === "atrasadas"
-            ? `${overdue.length} gestión(es) pendientes`
+            ? `${overdueContacts} contacto(s) con gestión pendiente`
             : view === "hoy"
-              ? `${today.length} gestión(es) para hoy`
+              ? `${todayContacts} contacto(s) con gestión para hoy`
               : `${pending.length} contacto(s) por contactar`}
         </p>
         {view === "atrasadas"
-          ? overdue.map((item) => <AgendaCard key={item.c.id} item={item} late />)
+          ? overdue.map((item) => <AgendaCard key={item.logId} item={item} late />)
           : view === "hoy"
-            ? today.map((item) => <AgendaCard key={item.c.id} item={item} />)
+            ? today.map((item) => <AgendaCard key={item.logId} item={item} />)
             : pending.map((c) => <ContactCard key={c.id} c={c} />)}
         {((view === "atrasadas" && overdue.length === 0) ||
           (view === "hoy" && today.length === 0) ||
@@ -108,16 +118,6 @@ function Today() {
           <h2 className="mt-3 font-display text-lg font-bold">Directorio</h2>
           <p className="mt-1 text-xs text-muted-foreground">{contacts.length} contactos</p>
         </Link>
-        <Link to="/reportes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
-          <BarChart3 className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Reportes</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Filtra y exporta tu actividad</p>
-        </Link>
-        <Link to="/ajustes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
-          <Settings className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Ajustes</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Cuenta, tema y recordatorios</p>
-        </Link>
         <button
           type="button"
           onClick={openQuickCapture}
@@ -127,6 +127,16 @@ function Today() {
           <h2 className="mt-3 font-display text-lg font-bold">Captura rápida</h2>
           <p className="mt-1 text-xs text-muted-foreground">Registra un nuevo contacto</p>
         </button>
+        <Link to="/ajustes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
+          <Settings className="size-7 text-primary" />
+          <h2 className="mt-3 font-display text-lg font-bold">Ajustes</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Cuenta, tema y recordatorios</p>
+        </Link>
+        <Link to="/reportes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
+          <BarChart3 className="size-7 text-primary" />
+          <h2 className="mt-3 font-display text-lg font-bold">Reportes</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Filtra y exporta tu actividad</p>
+        </Link>
       </section>
 
       {contacts.length === 0 ? (
@@ -150,9 +160,20 @@ function Today() {
           >
             <span className="flex items-center gap-2 font-display text-2xl font-bold">
               <CalendarCheck2 className="size-5 text-primary" />
-              {today.length}
+              {todayContacts}
             </span>
             <span className="text-sm text-muted-foreground">Hoy</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("por_contactar")}
+            className={`min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card ${overdue.length ? "border-warning" : ""}`}
+          >
+            <span className="flex items-center gap-2 font-display text-2xl font-bold">
+              <Users className="size-5 text-primary" />
+              {pending.length}
+            </span>
+            <span className="text-sm text-muted-foreground">Por contactar</span>
           </button>
           <button
             type="button"
@@ -161,20 +182,9 @@ function Today() {
           >
             <span className="flex items-center gap-2 font-display text-2xl font-bold">
               <AlertTriangle className="size-5 text-warning" />
-              {overdue.length}
+              {overdueContacts}
             </span>
             <span className="text-sm text-muted-foreground">Atrasadas</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("por_contactar")}
-            className="min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card"
-          >
-            <span className="flex items-center gap-2 font-display text-2xl font-bold">
-              <Users className="size-5 text-primary" />
-              {pending.length}
-            </span>
-            <span className="text-sm text-muted-foreground">Por contactar</span>
           </button>
         </div>
       </section>

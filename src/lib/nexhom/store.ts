@@ -4,7 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { Account, AppState, Contact, LogEntry, Settings } from "./types";
 import { buildDemoContacts } from "./demo";
-import { canSaveQuickCapture, contactProperties, isPlanActive, parseStoredContact, phoneKeys } from "./rules";
+import {
+  canSaveQuickCapture,
+  contactProperties,
+  isPlanActive,
+  parseStoredContact,
+  phoneKeys,
+} from "./rules";
 
 export const DEFAULT_SETTINGS: Settings = {
   remindersOn: true,
@@ -46,7 +52,8 @@ const now = () => new Date().toISOString();
 
 /** Loads everything for the signed-in user. Safe to call repeatedly. */
 export async function loadForUser(userId: string, force = false) {
-  if (!force && (loadingFor === userId || (state.ready && state.account?.userId === userId))) return;
+  if (!force && (loadingFor === userId || (state.ready && state.account?.userId === userId)))
+    return;
   if (state.account?.userId !== userId) emit({ ...EMPTY, settings: DEFAULT_SETTINGS });
   loadingFor = userId;
   const sequence = ++loadSequence;
@@ -68,7 +75,11 @@ export async function loadForUser(userId: string, force = false) {
   loadingFor = null;
   if (contactsR.error || profileR.error || subR.error || roleR.error || cfgR.error) {
     toast.error("No se pudieron cargar todos tus datos. Intenta de nuevo.");
-    emit({ ...EMPTY, loadError: "No pudimos cargar tus datos.", account: state.account?.userId === userId ? state.account : null });
+    emit({
+      ...EMPTY,
+      loadError: "No pudimos cargar tus datos.",
+      account: state.account?.userId === userId ? state.account : null,
+    });
     return;
   }
   const p = profileR.data;
@@ -84,10 +95,11 @@ export async function loadForUser(userId: string, force = false) {
     salesWhatsapp: cfgR.data?.sales_whatsapp ?? "",
   };
   const storedContacts = (contactsR.data ?? []).flatMap((r) => {
-      const contact = parseStoredContact(r.data);
-      return contact ? [contact] : [];
-    });
-  if (storedContacts.length !== (contactsR.data ?? []).length) toast.error("Algunos contactos tienen datos incompletos y no pudieron mostrarse.");
+    const contact = parseStoredContact(r.data);
+    return contact ? [contact] : [];
+  });
+  if (storedContacts.length !== (contactsR.data ?? []).length)
+    toast.error("Algunos contactos tienen datos incompletos y no pudieron mostrarse.");
   emit({
     contacts: storedContacts,
     settings: {
@@ -142,17 +154,40 @@ function replace(c: Contact) {
   const userId = state.account?.userId;
   emit({ ...state, contacts: state.contacts.map((x) => (x.id === c.id ? c : x)) });
   void persist(c, userId).then((ok) => {
-    if (!ok && previous && state.account?.userId === userId && state.contacts.some((x) => x === c)) {
-      emit({ ...state, contacts: state.contacts.map((x) => x.id === c.id ? previous : x) });
+    if (
+      !ok &&
+      previous &&
+      state.account?.userId === userId &&
+      state.contacts.some((x) => x === c)
+    ) {
+      emit({ ...state, contacts: state.contacts.map((x) => (x.id === c.id ? previous : x)) });
     }
   });
 }
 
 export const actions = {
-  async addContact(input: { countryCode: string; phone: string; note?: string; clientType: NonNullable<Contact["clientType"]>; linkedOwnerIds?: string[]; linkedPropertyIds?: string[] }): Promise<string | null> {
+  async addContact(input: {
+    countryCode: string;
+    phone: string;
+    note?: string;
+    clientType: NonNullable<Contact["clientType"]>;
+    linkedOwnerIds?: string[];
+    linkedPropertyIds?: string[];
+  }): Promise<string | null> {
     if (!guard()) return null;
-    if (!canSaveQuickCapture({ clientType: input.clientType, phone: input.phone, note: input.note ?? "", linkedPropertyIds: input.linkedPropertyIds ?? [] })) {
-      toast.error(input.clientType === 4 ? "Relaciona un inmueble o escribe una nota para este interesado." : "Revisa el tipo de cliente y el número de teléfono.");
+    if (
+      !canSaveQuickCapture({
+        clientType: input.clientType,
+        phone: input.phone,
+        note: input.note ?? "",
+        linkedPropertyIds: input.linkedPropertyIds ?? [],
+      })
+    ) {
+      toast.error(
+        input.clientType === 4
+          ? "Relaciona un inmueble o escribe una nota para este interesado."
+          : "Revisa el tipo de cliente y el número de teléfono.",
+      );
       return null;
     }
     const c: Contact = {
@@ -173,7 +208,8 @@ export const actions = {
     const userId = state.account?.userId;
     const ok = await persist(c, userId);
     if (!ok) {
-      if (state.account?.userId === userId) emit({ ...state, contacts: state.contacts.filter((x) => x.id !== c.id) });
+      if (state.account?.userId === userId)
+        emit({ ...state, contacts: state.contacts.filter((x) => x.id !== c.id) });
       return null;
     }
     return c.id;
@@ -193,23 +229,46 @@ export const actions = {
     replace({ ...c, logs: [log, ...c.logs], updatedAt: now() });
     return true;
   },
+  updateLog(id: string, logId: string, patch: Partial<LogEntry>): boolean {
+    if (!guard()) return false;
+    const c = state.contacts.find((x) => x.id === id);
+    if (!c || !c.logs.some((log) => log.id === logId)) return false;
+    replace({
+      ...c,
+      logs: c.logs.map((log) => (log.id === logId ? { ...log, ...patch } : log)),
+      updatedAt: now(),
+    });
+    return true;
+  },
   async deleteContact(id: string) {
     const userId = state.account?.userId;
     if (!userId) return false;
     const affected = state.contacts.filter((c) => c.linkedOwnerIds.includes(id));
     const deletedOwner = state.contacts.find((owner) => owner.id === id);
-    const removedPropertyIds = new Set(deletedOwner ? contactProperties(deletedOwner).map((p) => p.id) : []);
+    const removedPropertyIds = new Set(
+      deletedOwner ? contactProperties(deletedOwner).map((p) => p.id) : [],
+    );
     emit({
       ...state,
       contacts: state.contacts
         .filter((c) => c.id !== id)
         .map((c) => {
           if (!c.linkedOwnerIds.includes(id)) return c;
-          return { ...c, linkedOwnerIds: c.linkedOwnerIds.filter((x) => x !== id), linkedPropertyIds: (c.linkedPropertyIds ?? []).filter((x) => !removedPropertyIds.has(x)) };
+          return {
+            ...c,
+            linkedOwnerIds: c.linkedOwnerIds.filter((x) => x !== id),
+            linkedPropertyIds: (c.linkedPropertyIds ?? []).filter(
+              (x) => !removedPropertyIds.has(x),
+            ),
+          };
         }),
     });
     let error: unknown;
-    try { ({ error } = await supabase.from("contacts").delete().eq("id", id)); } catch { error = new Error("network"); }
+    try {
+      ({ error } = await supabase.from("contacts").delete().eq("id", id));
+    } catch {
+      error = new Error("network");
+    }
     if (error) {
       toast.error("No se pudo eliminar el contacto. Se restaurarán los datos.");
       if (state.account?.userId === userId) await loadForUser(userId, true);
@@ -229,7 +288,14 @@ export const actions = {
     if (state.account) {
       const userId = state.account.userId;
       let error: unknown;
-      try { ({ error } = await supabase.from("profiles").update({ settings: settings as unknown as Json }).eq("id", userId)); } catch { error = new Error("network"); }
+      try {
+        ({ error } = await supabase
+          .from("profiles")
+          .update({ settings: settings as unknown as Json })
+          .eq("id", userId));
+      } catch {
+        error = new Error("network");
+      }
       if (error) {
         toast.error("No se pudieron guardar los ajustes.");
         if (state.account?.userId === userId) await loadForUser(userId, true);
@@ -247,8 +313,13 @@ export const actions = {
       ...c,
       id: map.get(c.id)!,
       linkedOwnerIds: c.linkedOwnerIds.map((x) => map.get(x) ?? x),
-      linkedPropertyIds: (c.linkedPropertyIds ?? []).map((x) => x.replace(/^demo-owner-\d/, (m) => map.get(m) ?? m)),
-      properties: c.properties?.map((p) => ({ ...p, id: p.id.replace(/^demo-owner-\d/, (m) => map.get(m) ?? m) })),
+      linkedPropertyIds: (c.linkedPropertyIds ?? []).map((x) =>
+        x.replace(/^demo-owner-\d/, (m) => map.get(m) ?? m),
+      ),
+      properties: c.properties?.map((p) => ({
+        ...p,
+        id: p.id.replace(/^demo-owner-\d/, (m) => map.get(m) ?? m),
+      })),
     }));
     emit({ ...state, contacts: [...fixed, ...state.contacts] });
     fixed.forEach((c) => void persist(c));
@@ -259,7 +330,11 @@ export const actions = {
     emit({ ...state, contacts: state.contacts.filter((c) => !c.isDemo) });
     if (ids.length && userId) {
       let error: unknown;
-      try { ({ error } = await supabase.from("contacts").delete().in("id", ids)); } catch { error = new Error("network"); }
+      try {
+        ({ error } = await supabase.from("contacts").delete().in("id", ids));
+      } catch {
+        error = new Error("network");
+      }
       if (error) {
         toast.error("No se pudieron borrar los datos de demostración.");
         if (state.account?.userId === userId) await loadForUser(userId, true);

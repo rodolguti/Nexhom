@@ -189,6 +189,19 @@
   padding: 0.7rem 0.85rem;
   font-size: 1.25rem;
   line-height: 1.5rem;
+  font-style: italic;
+  font-weight: 700;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.section-heading {
+  font-style: italic;
+  font-weight: 700;
 }
 
 label,

@@ -70,6 +70,8 @@ export interface LogEntry {
   text: string;
   nextAt?: string | undefined; // ISO
   nextDetail?: string | undefined;
+  resultText?: string | undefined;
+  resultAt?: string | undefined;
 }
 
 export interface Contact {
