@@ -65,6 +65,7 @@ export interface AltPhone {
 export interface LogEntry {
   id: string;
   createdAt: string; // ISO
+  performedAt?: string | undefined; // ISO date/time of the recorded management
   tags: string[];
   text: string;
   nextAt?: string | undefined; // ISO

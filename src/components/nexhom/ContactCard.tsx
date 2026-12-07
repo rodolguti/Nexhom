@@ -11,7 +11,11 @@ export function StatusBadge({ c }: { c: Contact }) {
       : c.status === "descartado"
         ? "bg-muted text-muted-foreground"
         : "bg-warning/15 text-warning-ink";
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{STATUS_LABELS[c.status]}</span>;
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>
+      {STATUS_LABELS[c.status]}
+    </span>
+  );
 }
 
 export function TypeBadge({ c }: { c: Contact }) {
@@ -31,8 +35,10 @@ export function ContactCard({ c }: { c: Contact }) {
       className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4 shadow-card"
     >
       <div className="min-w-0">
-        <p className="truncate font-semibold">{c.name || displayPhone(c.countryCode, c.phone)}</p>
-        {c.name && <p className="font-mono text-xs text-muted-foreground">{displayPhone(c.countryCode, c.phone)}</p>}
+        <p className="truncate font-semibold">{c.name ?? " "}</p>
+        <p className="font-mono text-xs text-muted-foreground">
+          {displayPhone(c.countryCode, c.phone)}
+        </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           <StatusBadge c={c} />
           <TypeBadge c={c} />
@@ -40,16 +46,25 @@ export function ContactCard({ c }: { c: Contact }) {
         {c.status === "descartado" && c.discardReason && (
           <p className="mt-1 text-xs text-muted-foreground">Motivo: {c.discardReason}</p>
         )}
-        {c.status === "por_contactar" && c.note && <p className="mt-1 truncate text-xs text-muted-foreground">{c.note}</p>}
+        {c.status === "por_contactar" && c.note && (
+          <p className="mt-1 truncate text-xs text-muted-foreground">{c.note}</p>
+        )}
       </div>
       <PhoneActions contact={c} compact />
     </Link>
   );
 }
 
-export function OwnerMiniCard({ c, propertyIds }: { c: Contact; propertyIds?: string[] | undefined }) {
+export function OwnerMiniCard({
+  c,
+  propertyIds,
+}: {
+  c: Contact;
+  propertyIds?: string[] | undefined;
+}) {
   const all = contactProperties(c);
-  const props = propertyIds && propertyIds.length ? all.filter((p) => propertyIds.includes(p.id)) : all;
+  const props =
+    propertyIds && propertyIds.length ? all.filter((p) => propertyIds.includes(p.id)) : all;
   return (
     <Link
       to="/contacto/$id"
@@ -57,11 +72,16 @@ export function OwnerMiniCard({ c, propertyIds }: { c: Contact; propertyIds?: st
       className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3"
     >
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold">{c.name || displayPhone(c.countryCode, c.phone)}</p>
-        {props.length === 0 && <p className="text-xs text-muted-foreground">Sin inmuebles registrados</p>}
+        <p className="truncate text-sm font-semibold">
+          {c.name || displayPhone(c.countryCode, c.phone)}
+        </p>
+        {props.length === 0 && (
+          <p className="text-xs text-muted-foreground">Sin inmuebles registrados</p>
+        )}
         {props.map((p) => (
           <p key={p.id} className="truncate text-xs text-muted-foreground">
-            <span className="font-semibold text-warning-ink">{OPERATION_LABELS[p.operation]}</span> · {p.neighborhood || "Sin barrio"}
+            <span className="font-semibold text-warning-ink">{OPERATION_LABELS[p.operation]}</span>{" "}
+            · {p.neighborhood || "Sin barrio"}
             {p.saleValue !== undefined && ` · ${formatCOP(p.saleValue)}`}
             {p.rentValue !== undefined && ` · ${formatCOP(p.rentValue)}/mes`}
           </p>

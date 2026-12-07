@@ -3,7 +3,13 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
 import { ContactCard } from "@/components/nexhom/ContactCard";
-import { CLIENT_TYPES, CLIENT_TYPE_LABELS, STATUS_LABELS, type ClientType, type ContactStatus } from "@/lib/nexhom/types";
+import {
+  CLIENT_TYPES,
+  CLIENT_TYPE_LABELS,
+  STATUS_LABELS,
+  type ClientType,
+  type ContactStatus,
+} from "@/lib/nexhom/types";
 import { cleanDigits, contactProperties, linkedProperties, phoneKeys } from "@/lib/nexhom/rules";
 
 export const Route = createFileRoute("/_authenticated/directorio")({
@@ -20,10 +26,22 @@ export const Route = createFileRoute("/_authenticated/directorio")({
   component: Directory,
 });
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on}
-      className={`min-h-11 w-full whitespace-normal rounded-xl border px-2 py-2 text-center text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`min-h-11 w-full whitespace-normal rounded-xl border px-2 py-2 text-center text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
+    >
       {children}
     </button>
   );
@@ -40,7 +58,9 @@ function Directory() {
     if (status !== "todos" && c.status !== status) return false;
     if (type !== "todos" && c.clientType !== type) return false;
     if (ql) {
-      const propertyText = [...contactProperties(c), ...linkedProperties(c, contacts)].map((x) => `${x.neighborhood ?? ""} ${x.address ?? ""}`).join(" ");
+      const propertyText = [...contactProperties(c), ...linkedProperties(c, contacts)]
+        .map((x) => `${x.neighborhood ?? ""} ${x.address ?? ""}`)
+        .join(" ");
       const hay = `${c.name ?? ""} ${c.note ?? ""} ${propertyText}`.toLowerCase();
       const d = cleanDigits(ql);
       if (!hay.includes(ql) && !(d && phoneKeys(c).some((k) => k.includes(d)))) return false;
@@ -54,27 +74,42 @@ function Directory() {
         <h1 className="font-display text-2xl font-bold">Directorio</h1>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nombre, número o barrio"
-            className="h-11 w-full rounded-xl border bg-card pl-9 pr-3 outline-hidden focus:ring-2 focus:ring-ring" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar nombre, número o barrio"
+            className="h-11 w-full rounded-xl border bg-card pl-9 pr-3 outline-hidden focus:ring-2 focus:ring-ring"
+          />
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Chip on={status === "todos"} onClick={() => setStatus("todos")}>Todos</Chip>
-          {(Object.keys(STATUS_LABELS) as ContactStatus[]).map((s) => (
-            <Chip key={s} on={status === s} onClick={() => setStatus(s)}>{STATUS_LABELS[s]}</Chip>
-          ))}
+          <Chip on={status === "todos"} onClick={() => setStatus("todos")}>
+            Todos
+          </Chip>
+          {(Object.keys(STATUS_LABELS) as ContactStatus[])
+            .filter((s) => s === "descartado")
+            .map((s) => (
+              <Chip key={s} on={status === s} onClick={() => setStatus(s)}>
+                {STATUS_LABELS[s]}
+              </Chip>
+            ))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Chip on={type === "todos"} onClick={() => setType("todos")}>Cualquier tipo</Chip>
           {CLIENT_TYPES.map((t) => (
-            <Chip key={t} on={type === t} onClick={() => setType(t)}>{CLIENT_TYPE_LABELS[t]}</Chip>
+            <Chip key={t} on={type === t} onClick={() => setType(type === t ? "todos" : t)}>
+              {CLIENT_TYPE_LABELS[t]}
+            </Chip>
           ))}
         </div>
       </header>
       <div className="space-y-2 px-4 py-4">
         <p className="px-1 text-xs text-muted-foreground">{list.length} contacto(s)</p>
-        {list.map((c) => <ContactCard key={c.id} c={c} />)}
+        {list.map((c) => (
+          <ContactCard key={c.id} c={c} />
+        ))}
         {list.length === 0 && (
-          <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Sin resultados.</p>
+          <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            Sin resultados.
+          </p>
         )}
       </div>
     </div>

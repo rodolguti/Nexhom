@@ -170,3 +170,13 @@
     color: var(--color-foreground);
   }
 }
+
+@layer components {
+  .section-heading {
+    display: block;
+    border-radius: 0.65rem;
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    padding: 0.55rem 0.75rem;
+  }
+}
