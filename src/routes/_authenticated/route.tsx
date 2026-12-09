@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/nexhom/supabase";
 import { loadForUser, useAppState } from "@/lib/nexhom/store";
 import { BottomNav } from "@/components/nexhom/BottomNav";
 import { QuickCapture } from "@/components/nexhom/QuickCapture";

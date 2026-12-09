@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/nexhom/supabase";
 import { actions, useAppState } from "@/lib/nexhom/store";
 import { isPlanActive, planDaysLeft } from "@/lib/nexhom/rules";
 

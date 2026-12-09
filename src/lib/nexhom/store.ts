@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/nexhom/supabase";
 import type { Json } from "@/integrations/supabase/types";
 import type { Account, AppState, Contact, LogEntry, Settings } from "./types";
 import { buildDemoContacts } from "./demo";

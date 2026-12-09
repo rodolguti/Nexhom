@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Copy } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/nexhom/supabase";
 import { useAppState } from "@/lib/nexhom/store";
 import { isPlanActive, planDaysLeft } from "@/lib/nexhom/rules";
 

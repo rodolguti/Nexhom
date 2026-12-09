@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/nexhom/supabase";
 import logo from "@/assets/nexhom_logo.png.asset.json";
 
 export const Route = createFileRoute("/auth")({

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/nexhom/supabase";
 import { PlanCard } from "@/components/nexhom/PlanCard";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
