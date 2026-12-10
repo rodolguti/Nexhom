@@ -48,7 +48,7 @@ jobs:
         with:
           version: latest
       - name: Apply database migrations
-        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
+        run: supabase db push --yes --remote="$SUPABASE_DB_URL"
       - name: Deploy Edge Functions when present
         shell: bash
         run: |
