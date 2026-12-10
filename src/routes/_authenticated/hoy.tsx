@@ -113,29 +113,29 @@ function Today() {
         <h1 className="page-heading font-display text-3xl font-bold capitalize">{dateLabel}</h1>
       </header>
       <section className="grid grid-cols-2 gap-3 px-4 py-5" aria-label="Menú principal">
-        <Link to="/directorio" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
-          <Users className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Directorio</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{contacts.length} contactos</p>
-        </Link>
         <button
           type="button"
           onClick={openQuickCapture}
-          className="min-h-36 rounded-2xl border bg-card p-4 text-left shadow-card"
+          className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 text-left shadow-card"
         >
           <Plus className="size-7 text-primary" />
           <h2 className="mt-3 font-display text-lg font-bold">Captura rápida</h2>
           <p className="mt-1 text-xs text-muted-foreground">Registra un nuevo contacto</p>
         </button>
-        <Link to="/ajustes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
-          <Settings className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Ajustes</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Cuenta, tema y recordatorios</p>
+        <Link to="/directorio" className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 shadow-card">
+          <Users className="size-7 text-primary" />
+          <h2 className="mt-3 font-display text-lg font-bold">Directorio</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{contacts.length} contactos</p>
         </Link>
-        <Link to="/reportes" className="min-h-36 rounded-2xl border bg-card p-4 shadow-card">
+        <Link to="/reportes" className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 shadow-card">
           <BarChart3 className="size-7 text-primary" />
           <h2 className="mt-3 font-display text-lg font-bold">Reportes</h2>
           <p className="mt-1 text-xs text-muted-foreground">Filtra y exporta tu actividad</p>
+        </Link>
+        <Link to="/ajustes" className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 shadow-card">
+          <Settings className="size-7 text-primary" />
+          <h2 className="mt-3 font-display text-lg font-bold">Ajustes</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Cuenta, tema y recordatorios</p>
         </Link>
       </section>
 
