@@ -18,7 +18,8 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const input = "h-12 w-full rounded-xl border bg-card px-3 text-base outline-hidden focus:ring-2 focus:ring-ring";
+const input =
+  "h-12 w-full rounded-xl border bg-card px-3 text-base outline-hidden focus:ring-2 focus:ring-ring";
 
 function AuthPage() {
   const [mode, setMode] = useState<"signup" | "signin" | "forgot" | "recovery">("signup");
@@ -27,12 +28,22 @@ function AuthPage() {
   const [wa, setWa] = useState("");
   const [pw, setPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
+  const validNewPassword = (value: string) =>
+    value.length >= 8 &&
+    /[a-z]/.test(value) &&
+    /[A-Z]/.test(value) &&
+    /\d/.test(value) &&
+    /[^A-Za-z0-9]/.test(value);
+  const passwordHelp =
+    "Usa mínimo 8 caracteres, una mayúscula, una minúscula, un número y un símbolo.";
+
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "recovery")
-      setMode("recovery");
+    if (new URLSearchParams(window.location.search).get("mode") === "recovery") setMode("recovery");
 
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("recovery");
@@ -48,36 +59,81 @@ function AuthPage() {
         redirectTo: `${window.location.origin}/auth?mode=recovery`,
       });
       setBusy(false);
-      if (error) { toast.error("No pudimos enviar el correo de recuperación. Verifica el correo e inténtalo de nuevo."); return; }
+      if (error) {
+        toast.error(
+          "No pudimos enviar el correo de recuperación. Verifica el correo e inténtalo de nuevo.",
+        );
+        return;
+      }
       toast.success("Te enviamos un enlace para recuperar tu contraseña.");
       setMode("signin");
       return;
     }
     if (mode === "recovery") {
-      if (pw.length < 6) { setBusy(false); toast.error("La contraseña debe tener mínimo 6 caracteres"); return; }
-      if (pw !== confirmPw) { setBusy(false); toast.error("Las contraseñas no coinciden"); return; }
+      if (!validNewPassword(pw)) {
+        setBusy(false);
+        toast.error(passwordHelp);
+        return;
+      }
+      if (pw !== confirmPw) {
+        setBusy(false);
+        toast.error("Las contraseñas no coinciden");
+        return;
+      }
       const { error } = await supabase.auth.updateUser({ password: pw });
       setBusy(false);
-      if (error) { toast.error("No pudimos actualizar la contraseña. Solicita un nuevo enlace e inténtalo otra vez."); return; }
+      if (error) {
+        toast.error(
+          "No pudimos actualizar la contraseña. Solicita un nuevo enlace e inténtalo otra vez.",
+        );
+        return;
+      }
       toast.success("Contraseña actualizada.");
       navigate({ to: "/hoy" });
       return;
     }
-    if (pw.length < 6) { setBusy(false); toast.error("La contraseña debe tener mínimo 6 caracteres"); return; }
+    if (mode === "signup" && !validNewPassword(pw)) {
+      setBusy(false);
+      toast.error(passwordHelp);
+      return;
+    }
     if (mode === "signup") {
-      if (!name.trim() || !wa.trim()) { toast.error("Completa nombre y WhatsApp"); setBusy(false); return; }
+      if (!name.trim() || !wa.trim()) {
+        toast.error("Completa nombre y WhatsApp");
+        setBusy(false);
+        return;
+      }
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim(), password: pw,
-        options: { emailRedirectTo: window.location.origin, data: { full_name: name.trim(), whatsapp: wa.trim() } },
+        email: email.trim(),
+        password: pw,
+        options: {
+          emailRedirectTo: window.location.origin,
+          data: { full_name: name.trim(), whatsapp: wa.trim() },
+        },
       });
       setBusy(false);
-      if (error) { toast.error(error.message.includes("registered") ? "Ese correo ya tiene cuenta. Inicia sesión." : error.message); return; }
-      if (data.session) { toast.success("¡Bienvenido! Tienes 7 días de prueba gratis."); navigate({ to: "/hoy" }); }
-      else toast("Revisa tu correo para confirmar la cuenta.");
+      if (error) {
+        toast.error(
+          error.message.includes("registered")
+            ? "Ese correo ya tiene cuenta. Inicia sesión."
+            : error.message,
+        );
+        return;
+      }
+      if (data.session) {
+        toast.success("¡Bienvenido! Tienes 30 días de prueba gratis.");
+        navigate({ to: "/hoy" });
+      } else toast("Revisa tu correo para confirmar la cuenta.");
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: pw,
+      });
       setBusy(false);
-      if (error) { toast.error("Correo o contraseña incorrectos"); return; }
+      if (error) {
+        toast.error("Correo o contraseña incorrectos");
+        return;
+      }
       navigate({ to: "/hoy" });
     }
   };
@@ -85,45 +141,198 @@ function AuthPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-background px-6 py-10">
       <img src={logo.url} alt="NEXHOM" className="mx-auto h-12 w-auto" />
-      <p className="mt-3 text-center text-sm text-muted-foreground">Tu agenda comercial inmobiliaria</p>
+      <p className="mt-3 text-center text-sm text-muted-foreground">
+        Tu agenda comercial inmobiliaria
+      </p>
       {(mode === "signup" || mode === "signin") && (
         <div className="mt-8 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1" role="tablist">
           {(["signup", "signin"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={mode === t} onClick={() => setMode(t)}
-              className={`h-10 rounded-lg text-sm font-semibold ${mode === t ? "bg-card text-primary shadow-card" : "text-muted-foreground"}`}>
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={mode === t}
+              onClick={() => setMode(t)}
+              className={`h-10 rounded-lg text-sm font-semibold ${mode === t ? "bg-card text-primary shadow-card" : "text-muted-foreground"}`}
+            >
               {t === "signup" ? "Crear mi cuenta" : "Iniciar sesión"}
             </button>
           ))}
         </div>
       )}
       <form onSubmit={submit} className="mt-6 space-y-3">
-        {(mode === "signup" || mode === "signin") && <>
-        {mode === "signup" && (
+        {(mode === "signup" || mode === "signin") && (
           <>
-            <label className="block text-sm font-semibold">Nombre completo<input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+            {mode === "signup" && (
+              <>
+                <label className="block text-sm font-semibold">
+                  Nombre completo
+                  <input
+                    className={`${input} mt-1`}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoComplete="name"
+                  />
+                </label>
+              </>
+            )}
+            <label className="block text-sm font-semibold">
+              Correo electrónico
+              <input
+                type="email"
+                required
+                className={`${input} mt-1`}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+            </label>
+            {mode === "signup" && (
+              <label className="block text-sm font-semibold">
+                Número de WhatsApp
+                <input
+                  inputMode="tel"
+                  className={`${input} mt-1`}
+                  value={wa}
+                  onChange={(e) => setWa(e.target.value)}
+                  placeholder="+57 300 123 4567"
+                />
+              </label>
+            )}
+            <label className="block text-sm font-semibold">
+              Contraseña
+              <div className="mt-1 flex gap-2">
+                <input
+                  type={showPw ? "text" : "password"}
+                  required
+                  minLength={mode === "signup" ? 8 : 1}
+                  className={input}
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="shrink-0 rounded-xl border px-3 text-xs font-semibold"
+                >
+                  {showPw ? "Ocultar" : "Mostrar"}
+                </button>
+              </div>
+              {mode === "signup" && (
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  {passwordHelp}
+                </span>
+              )}
+            </label>
+            {mode === "signin" && (
+              <button
+                type="button"
+                onClick={() => setMode("forgot")}
+                className="cursor-pointer text-sm font-semibold text-primary"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            )}
           </>
         )}
-        <label className="block text-sm font-semibold">Correo electrónico<input type="email" required className={`${input} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-        {mode === "signup" && (
-          <label className="block text-sm font-semibold">Número de WhatsApp<input inputMode="tel" className={`${input} mt-1`} value={wa} onChange={(e) => setWa(e.target.value)} placeholder="+57 300 123 4567" /></label>
+        {mode === "forgot" && (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Te enviaremos un enlace al correo registrado para crear una contraseña nueva.
+            </p>
+            <label className="block text-sm font-semibold">
+              Correo electrónico
+              <input
+                type="email"
+                required
+                className={`${input} mt-1`}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+            </label>
+          </>
         )}
-        <label className="block text-sm font-semibold">Contraseña<input type="password" required minLength={6} className={`${input} mt-1`} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} /></label>
-        {mode === "signin" && <button type="button" onClick={() => setMode("forgot")} className="cursor-pointer text-sm font-semibold text-primary">¿Olvidaste tu contraseña?</button>}
-        </>}
-        {mode === "forgot" && <>
-          <p className="text-sm text-muted-foreground">Te enviaremos un enlace al correo registrado para crear una contraseña nueva.</p>
-          <label className="block text-sm font-semibold">Correo electrónico<input type="email" required className={`${input} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-        </>}
-        {mode === "recovery" && <>
-          <p className="text-sm text-muted-foreground">Crea una contraseña nueva para tu cuenta.</p>
-          <label className="block text-sm font-semibold">Nueva contraseña<input type="password" required minLength={6} className={`${input} mt-1`} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
-          <label className="block text-sm font-semibold">Confirmar contraseña<input type="password" required minLength={6} className={`${input} mt-1`} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} autoComplete="new-password" /></label>
-        </>}
-        <button type="submit" disabled={busy} className="mt-2 h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground disabled:opacity-50">
-          {busy ? "Un momento…" : mode === "signup" ? "Crear cuenta y empezar prueba" : mode === "signin" ? "Entrar" : mode === "forgot" ? "Enviar enlace de recuperación" : "Guardar contraseña nueva"}
+        {mode === "recovery" && (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Crea una contraseña nueva para tu cuenta.
+            </p>
+            <label className="block text-sm font-semibold">
+              Nueva contraseña
+              <div className="mt-1 flex gap-2">
+                <input
+                  type={showPw ? "text" : "password"}
+                  required
+                  minLength={8}
+                  className={input}
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="shrink-0 rounded-xl border px-3 text-xs font-semibold"
+                >
+                  {showPw ? "Ocultar" : "Mostrar"}
+                </button>
+              </div>
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                {passwordHelp}
+              </span>
+            </label>
+            <label className="block text-sm font-semibold">
+              Confirmar contraseña
+              <div className="mt-1 flex gap-2">
+                <input
+                  type={showConfirmPw ? "text" : "password"}
+                  required
+                  minLength={8}
+                  className={input}
+                  value={confirmPw}
+                  onChange={(e) => setConfirmPw(e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPw(!showConfirmPw)}
+                  className="shrink-0 rounded-xl border px-3 text-xs font-semibold"
+                >
+                  {showConfirmPw ? "Ocultar" : "Mostrar"}
+                </button>
+              </div>
+            </label>
+          </>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+          className="mt-2 h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground disabled:opacity-50"
+        >
+          {busy
+            ? "Un momento…"
+            : mode === "signup"
+              ? "Crear cuenta y empezar prueba"
+              : mode === "signin"
+                ? "Entrar"
+                : mode === "forgot"
+                  ? "Enviar enlace de recuperación"
+                  : "Guardar contraseña nueva"}
         </button>
-        {mode === "signup" && <p className="text-center text-xs text-muted-foreground">7 días gratis. Sin tarjeta.</p>}
-        {(mode === "forgot" || mode === "recovery") && <button type="button" onClick={() => setMode("signin")} className="w-full cursor-pointer text-sm font-semibold text-primary">Volver a iniciar sesión</button>}
+        {mode === "signup" && (
+          <p className="text-center text-xs text-muted-foreground">30 días gratis. Sin tarjeta.</p>
+        )}
+        {(mode === "forgot" || mode === "recovery") && (
+          <button
+            type="button"
+            onClick={() => setMode("signin")}
+            className="w-full cursor-pointer text-sm font-semibold text-primary"
+          >
+            Volver a iniciar sesión
+          </button>
+        )}
       </form>
     </div>
   );

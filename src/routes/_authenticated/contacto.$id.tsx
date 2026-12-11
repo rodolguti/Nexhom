@@ -15,7 +15,7 @@ import {
   Pencil,
   X,
 } from "lucide-react";
-import { actions, uid, useAppState } from "@/lib/nexhom/store";
+import { actions, canWrite, uid, useAppState } from "@/lib/nexhom/store";
 import {
   CLIENT_TYPE_LABELS,
   CLIENT_TYPES,
@@ -78,6 +78,29 @@ function ContactPage() {
   const { id } = Route.useParams();
   const { contacts } = useAppState();
   const c = contacts.find((x) => x.id === id);
+  if (c?.isRestricted || (c && !canWrite())) {
+    return (
+      <div className="mx-auto max-w-lg px-5 py-16 text-center">
+        <h1 className="page-heading text-xl font-bold">Activa un plan para abrir este contacto</h1>
+        <p className="mt-2 text-muted-foreground">
+          El nombre sigue visible en el Directorio. La información completa se conserva de forma
+          privada hasta que actives un plan.
+        </p>
+        <Link
+          to="/ajustes"
+          className="mt-5 inline-flex h-11 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+        >
+          Ver planes
+        </Link>
+        <Link
+          to="/directorio"
+          className="ml-3 inline-flex h-11 items-center font-semibold text-primary"
+        >
+          Volver
+        </Link>
+      </div>
+    );
+  }
   if (!c) {
     return (
       <div className="px-5 py-20 text-center">

@@ -97,6 +97,7 @@ export interface Contact {
   linkedPropertyIds?: string[] | undefined;
   logs: LogEntry[];
   isDemo?: boolean | undefined;
+  isRestricted?: boolean | undefined;
 }
 
 export interface Settings {
@@ -114,7 +115,12 @@ export interface Account {
   fullName: string;
   whatsapp: string;
   planStatus: string; // trial | pro
+  plan?: string | null;
   planEndsAt: string; // ISO
+  trialStartedAt?: string | null;
+  trialEndsAt?: string | null;
+  firstChargeAt?: string | null;
+  paidUntil?: string | null;
   isAdmin: boolean;
   paymentUrl: string;
   salesWhatsapp: string;

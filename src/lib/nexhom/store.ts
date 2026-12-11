@@ -73,7 +73,7 @@ export async function loadForUser(userId: string, force = false) {
   }
   const [contactsR, profileR, subR, roleR, cfgR] = results;
   loadingFor = null;
-  if (contactsR.error || profileR.error || subR.error || roleR.error || cfgR.error) {
+  if (profileR.error || subR.error || roleR.error || cfgR.error) {
     toast.error("No se pudieron cargar todos tus datos. Intenta de nuevo.");
     emit({
       ...EMPTY,
@@ -83,23 +83,90 @@ export async function loadForUser(userId: string, force = false) {
     return;
   }
   const p = profileR.data;
+  const sub = subR.data as {
+    status: string;
+    ends_at: string;
+    plan?: string | null;
+    trial_started_at?: string | null;
+    trial_ends_at?: string | null;
+    first_charge_at?: string | null;
+    paid_until?: string | null;
+  } | null;
+  const activePlan =
+    isPlanActive(sub?.ends_at) &&
+    ["trial", "active", "cancelled", "pro"].includes(sub?.status ?? "");
+  let storedContacts: Contact[];
+  if (activePlan) {
+    if (contactsR.error) {
+      toast.error("No se pudieron cargar todos tus datos. Intenta de nuevo.");
+      emit({
+        ...EMPTY,
+        loadError: "No pudimos cargar tus datos.",
+        account: state.account?.userId === userId ? state.account : null,
+      });
+      return;
+    }
+    storedContacts = (contactsR.data ?? []).flatMap((r) => {
+      const contact = parseStoredContact(r.data);
+      return contact ? [contact] : [];
+    });
+    if (storedContacts.length !== (contactsR.data ?? []).length)
+      toast.error("Algunos contactos tienen datos incompletos y no pudieron mostrarse.");
+  } else {
+    const rpcClient = supabase as unknown as {
+      rpc: (fn: string) => Promise<{
+        data: Array<{
+          id: string;
+          name: string;
+          client_type: number | null;
+          contact_status: string | null;
+          created_at: string;
+        }> | null;
+        error: Error | null;
+      }>;
+    };
+    const { data: summaries, error } = await rpcClient.rpc("list_expired_contact_titles");
+    if (error) {
+      toast.error("No se pudieron cargar los títulos de tus contactos.");
+      storedContacts = [];
+    } else {
+      storedContacts = (summaries ?? []).map((item) => ({
+        id: item.id,
+        createdAt: item.created_at,
+        updatedAt: item.created_at,
+        countryCode: "57",
+        phone: "",
+        name: item.name,
+        status:
+          item.contact_status === "activo" || item.contact_status === "descartado"
+            ? item.contact_status
+            : "por_contactar",
+        clientType:
+          typeof item.client_type === "number" && [1, 2, 3, 4, 5].includes(item.client_type)
+            ? (item.client_type as Contact["clientType"])
+            : undefined,
+        linkedOwnerIds: [],
+        logs: [],
+        isRestricted: true,
+      }));
+    }
+  }
   const account: Account = {
     userId,
     email: p?.email ?? "",
     fullName: p?.full_name ?? "",
     whatsapp: p?.whatsapp ?? "",
-    planStatus: subR.data?.status ?? "trial",
-    planEndsAt: subR.data?.ends_at ?? new Date(0).toISOString(),
+    planStatus: sub?.status ?? "expired",
+    plan: sub?.plan ?? null,
+    planEndsAt: sub?.ends_at ?? new Date(0).toISOString(),
+    trialStartedAt: sub?.trial_started_at ?? null,
+    trialEndsAt: sub?.trial_ends_at ?? null,
+    firstChargeAt: sub?.first_charge_at ?? null,
+    paidUntil: sub?.paid_until ?? null,
     isAdmin: roleR.data === true,
     paymentUrl: cfgR.data?.payment_url ?? "",
     salesWhatsapp: cfgR.data?.sales_whatsapp ?? "",
   };
-  const storedContacts = (contactsR.data ?? []).flatMap((r) => {
-    const contact = parseStoredContact(r.data);
-    return contact ? [contact] : [];
-  });
-  if (storedContacts.length !== (contactsR.data ?? []).length)
-    toast.error("Algunos contactos tienen datos incompletos y no pudieron mostrarse.");
   emit({
     contacts: storedContacts,
     settings: {
@@ -119,7 +186,11 @@ export function resetStore() {
 }
 
 export function canWrite(): boolean {
-  return isPlanActive(state.account?.planEndsAt);
+  return (
+    !!state.account &&
+    ["trial", "active", "cancelled", "pro"].includes(state.account.planStatus) &&
+    isPlanActive(state.account.planEndsAt)
+  );
 }
 
 function guard(): boolean {
@@ -241,6 +312,7 @@ export const actions = {
     return true;
   },
   async deleteContact(id: string) {
+    if (!guard()) return false;
     const userId = state.account?.userId;
     if (!userId) return false;
     const affected = state.contacts.filter((c) => c.linkedOwnerIds.includes(id));

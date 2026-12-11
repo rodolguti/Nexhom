@@ -1,1 +1,10 @@
 project_id = "zexsgcugachksyosarmb"
+
+[functions.hotmart-webhook]
+verify_jwt = false
+
+[functions.create-hotmart-checkout]
+verify_jwt = true
+
+[functions.claim-hotmart-purchase]
+verify_jwt = true

@@ -28,6 +28,19 @@ export function TypeBadge({ c }: { c: Contact }) {
 }
 
 export function ContactCard({ c }: { c: Contact }) {
+  if (c.isRestricted)
+    return (
+      <article className="rounded-2xl border bg-card p-4 shadow-card">
+        <p className="truncate font-semibold">{c.name || "Contacto sin nombre"}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {c.status !== "por_contactar" && <StatusBadge c={c} />}
+          <TypeBadge c={c} />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Activa un plan para consultar el detalle
+        </p>
+      </article>
+    );
   return (
     <Link
       to="/contacto/$id"
