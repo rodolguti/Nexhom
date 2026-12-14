@@ -1,6 +1,6 @@
 import { createSignedSck, OFFERS, userClient } from "../_shared/hotmart.ts";
 
-const BASE = "https://pay.hotmart.com/C108914668S";
+const BASE = "https://pay.hotmart.com/T108961514Q";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

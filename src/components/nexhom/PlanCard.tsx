@@ -12,16 +12,16 @@ export const PLANS: Array<{
   period: string;
   recommended?: boolean;
 }> = [
-  { id: "c6pxyixv", plan: "mensual", name: "Mensual", price: "$ 18.900 COP", period: "por mes" },
+  { id: "bzc54gnv", plan: "mensual", name: "Mensual", price: "$ 18.900 COP", period: "por mes" },
   {
-    id: "4ncoqxng",
+    id: "9c5mke93",
     plan: "trimestral",
     name: "Trimestral",
     price: "$ 54.900 COP",
     period: "cada 3 meses",
   },
   {
-    id: "s0m9axju",
+    id: "wmrikjhu",
     plan: "anual",
     name: "Anual",
     price: "$ 199.900 COP",

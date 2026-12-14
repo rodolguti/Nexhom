@@ -1,11 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-export const HOTMART_PRODUCT_ID = "9228303";
+export const HOTMART_PRODUCT_ID = "9258978";
 export const SUPPORT_EMAIL = "nexhom-soporte@hotmail.com";
 export const OFFERS = {
-  c6pxyixv: { plan: "mensual", label: "Mensual", durationDays: 30 },
-  "4ncoqxng": { plan: "trimestral", label: "Trimestral", durationDays: 90 },
-  s0m9axju: { plan: "anual", label: "Anual", durationDays: 365 },
+  bzc54gnv: { plan: "mensual", label: "Mensual", durationDays: 30 },
+  "9c5mke93": { plan: "trimestral", label: "Trimestral", durationDays: 90 },
+  wmrikjhu: { plan: "anual", label: "Anual", durationDays: 365 },
 } as const;
 
 export type HotmartPayload = Record<string, any>;
