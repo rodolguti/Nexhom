@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/nexhom/supabase";
-import logo from "@/assets/nexhom_logo.png.asset.json";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -140,7 +139,16 @@ function AuthPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-background px-6 py-10">
-      <img src={logo.url} alt="NEXHOM" className="mx-auto h-12 w-auto" />
+      <img
+        src="/nexhom-logo-light.jpeg"
+        alt="NEXHOM · Agenda comercial inmobiliaria"
+        className="brand-logo-light mx-auto h-16 w-64 object-cover"
+      />
+      <img
+        src="/nexhom-logo-dark.jpeg"
+        alt="NEXHOM · Agenda comercial inmobiliaria"
+        className="brand-logo-dark mx-auto h-16 w-64 object-cover"
+      />
       <p className="mt-3 text-center text-sm text-muted-foreground">
         Tu agenda comercial inmobiliaria
       </p>

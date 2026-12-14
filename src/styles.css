@@ -172,9 +172,22 @@
 }
 
 @layer components {
+  .brand-logo-dark {
+    display: none;
+  }
+
+  html.dark .brand-logo-light {
+    display: none;
+  }
+
+  html.dark .brand-logo-dark {
+    display: block;
+  }
+
   .section-heading {
     display: block;
     border-radius: 0.65rem;
+    border: 1px solid #d4af37;
     background-color: var(--primary);
     color: var(--primary-foreground);
     padding: 0.55rem 0.75rem;
@@ -184,6 +197,7 @@
 .page-heading {
   display: block;
   border-radius: 0.75rem;
+  border: 1px solid #d4af37;
   background-color: var(--primary);
   color: var(--primary-foreground);
   padding: 0.7rem 0.85rem;

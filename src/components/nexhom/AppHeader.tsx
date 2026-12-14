@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import logo from "@/assets/nexhom_logo.png.asset.json";
 import { useAppState } from "@/lib/nexhom/store";
 import { isPlanActive, planDaysLeft } from "@/lib/nexhom/rules";
 
@@ -11,16 +10,31 @@ export function AppHeader() {
     <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
       <div className="flex h-14 items-center justify-between px-4">
         <Link to="/hoy" aria-label="NEXHOM inicio">
-          <img src={logo.url} alt="NEXHOM" className="h-7 w-auto" />
+          <img
+            src="/nexhom-logo-light.jpeg"
+            alt="NEXHOM · Agenda comercial inmobiliaria"
+            className="brand-logo-light h-9 w-36 object-cover"
+          />
+          <img
+            src="/nexhom-logo-dark.jpeg"
+            alt="NEXHOM · Agenda comercial inmobiliaria"
+            className="brand-logo-dark h-9 w-36 object-cover"
+          />
         </Link>
         {account && account.planStatus === "trial" && active && (
-          <Link to="/ajustes" className="rounded-full border border-warning px-2.5 py-1 text-[11px] font-semibold text-warning-ink">
+          <Link
+            to="/ajustes"
+            className="rounded-full border border-warning px-2.5 py-1 text-[11px] font-semibold text-warning-ink"
+          >
             Prueba: {days} día{days === 1 ? "" : "s"}
           </Link>
         )}
       </div>
       {account && !active && (
-        <Link to="/ajustes" className="block bg-warning px-4 py-2 text-center text-xs font-bold text-warning-foreground">
+        <Link
+          to="/ajustes"
+          className="block bg-warning px-4 py-2 text-center text-xs font-bold text-warning-foreground"
+        >
           Tu plan venció · Puedes consultar tus datos. Toca aquí para activar NEXHOM Pro.
         </Link>
       )}

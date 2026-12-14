@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Download, Eye, Mail, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import logo from "@/assets/nexhom_logo.png.asset.json";
 import type { Contact, OwnedProperty } from "@/lib/nexhom/types";
 import { OPERATION_LABELS } from "@/lib/nexhom/types";
 import { displayPhone, formatCOP } from "@/lib/nexhom/rules";
@@ -90,7 +89,7 @@ function description(property: OwnedProperty) {
 function documentHtml(contact: Contact, property: OwnedProperty, logoData: string) {
   const info = rows(contact, property);
   const body = escapeHtml(description(property)).replace(/\n/g, "<br>");
-  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:letter;margin:1.25cm}body{font-family:Arial,sans-serif;color:#111;font-size:10pt}img{width:175px;margin:4px 0 18px}table{width:100%;border-collapse:collapse;table-layout:fixed}td{border:1px solid #111;padding:3px 5px;vertical-align:middle}td:first-child{width:43%;font-weight:bold;font-style:italic}.title{text-align:center;font-weight:bold;font-style:italic}.description{text-align:center;font-weight:bold;font-style:italic}.details{height:190px;vertical-align:top;white-space:normal}</style></head><body><img src="${logoData}" alt="NEXHOM"><table><tr><td colspan="2" class="title">INFORMACIÓN DE INMUEBLES PARA PUBLICAR</td></tr>${info.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value ?? "")}</td></tr>`).join("")}<tr><td colspan="2" class="description">Descripción detallada del inmueble:</td></tr><tr><td colspan="2" class="details">${body}</td></tr></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:letter;margin:1.25cm}body{font-family:Arial,sans-serif;color:#111;font-size:10pt}img{width:175px;height:55px;object-fit:cover;object-position:center;margin:4px 0 18px}table{width:100%;border-collapse:collapse;table-layout:fixed}td{border:1px solid #111;padding:3px 5px;vertical-align:middle}td:first-child{width:43%;font-weight:bold;font-style:italic}.title{text-align:center;font-weight:bold;font-style:italic}.description{text-align:center;font-weight:bold;font-style:italic}.details{height:190px;vertical-align:top;white-space:normal}</style></head><body><img src="${logoData}" alt="NEXHOM"><table><tr><td colspan="2" class="title">INFORMACIÓN DE INMUEBLES PARA PUBLICAR</td></tr>${info.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value ?? "")}</td></tr>`).join("")}<tr><td colspan="2" class="description">Descripción detallada del inmueble:</td></tr><tr><td colspan="2" class="details">${body}</td></tr></table></body></html>`;
 }
 
 export function PropertyFormatTools({
@@ -102,9 +101,10 @@ export function PropertyFormatTools({
 }) {
   const [preview, setPreview] = useState(false);
   const getFile = async () => {
-    let logoData = logo.url;
+    const logoUrl = "/nexhom-logo-light.jpeg";
+    let logoData = logoUrl;
     try {
-      const response = await fetch(logo.url);
+      const response = await fetch(logoUrl);
       if (response.ok) {
         const blob = await response.blob();
         logoData = await new Promise((resolve) => {
@@ -179,9 +179,9 @@ export function PropertyFormatTools({
             </div>
             <div className="mx-auto max-w-[8.5in] bg-white p-4 text-black shadow-sm sm:p-8">
               <img
-                src={logo.url}
+                src="/nexhom-logo-light.jpeg"
                 alt="NEXHOM"
-                className="mb-4 h-12 w-auto object-contain object-left"
+                className="mb-4 h-12 w-44 object-cover object-center"
               />
               <table className="w-full border-collapse text-[11px] leading-tight">
                 <tbody>
