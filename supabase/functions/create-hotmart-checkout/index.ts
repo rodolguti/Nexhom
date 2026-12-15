@@ -1,4 +1,4 @@
-import { createSignedSck, OFFERS, userClient } from "../_shared/hotmart.ts";
+import { createSignedSck, hotmartHottok, OFFERS, userClient } from "../_shared/hotmart.ts";
 
 const BASE = "https://pay.hotmart.com/T108961514Q";
 const cors = {
@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const { plan } = await req.json();
     if (!Object.hasOwn(OFFERS, plan))
       return Response.json({ error: "Plan no válido" }, { status: 400, headers: cors });
-    const secret = Deno.env.get("HOTMART_HOTTOK");
+    const secret = hotmartHottok();
     if (!secret)
       return Response.json(
         { error: "No fue posible iniciar el pago" },

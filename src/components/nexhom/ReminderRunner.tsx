@@ -31,7 +31,7 @@ export function ReminderRunner() {
           toast(`Recordatorio: ${body}`);
           if ("Notification" in window && Notification.permission === "granted") {
             try {
-              new Notification("NEXHOM", { body });
+              new Notification("NEXHAB", { body });
             } catch {
               /* some mobile browsers only allow SW notifications */
             }

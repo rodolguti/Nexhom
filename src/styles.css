@@ -230,3 +230,8 @@ a[href],
 [role="button"] {
   cursor: pointer;
 }
+
+button {
+  outline: 1px solid #d4af37;
+  outline-offset: -1px;
+}

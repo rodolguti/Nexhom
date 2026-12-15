@@ -9,9 +9,9 @@ import { cleanDigits, contactProperties, linkedProperties, phoneKeys } from "@/l
 export const Route = createFileRoute("/_authenticated/directorio")({
   head: () => ({
     meta: [
-      { title: "Directorio · NEXHOM" },
+      { title: "Directorio · NEXHAB" },
       { name: "description", content: "Contactos y clientes filtrados por estado y tipo." },
-      { property: "og:title", content: "Directorio · NEXHOM" },
+      { property: "og:title", content: "Directorio · NEXHAB" },
       { property: "og:description", content: "Contactos y clientes filtrados por estado y tipo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

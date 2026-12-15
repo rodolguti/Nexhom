@@ -7,7 +7,7 @@ function TermsPage() {
     <main className="mx-auto max-w-2xl space-y-4 px-5 py-8">
       <h1 className="page-heading text-2xl font-bold">Términos del servicio</h1>
       <p>
-        NEXHOM guarda los datos de contactos, inmuebles, gestiones y preferencias que ingresas para
+        NEXHAB guarda los datos de contactos, inmuebles, gestiones y preferencias que ingresas para
         administrar tu actividad inmobiliaria. Tus datos pertenecen a tu cuenta y no se migran a
         otras cuentas.
       </p>
@@ -35,8 +35,8 @@ function TermsPage() {
       </p>
       <p>
         Soporte:{" "}
-        <a className="text-primary underline" href="mailto:nexhom-soporte@hotmail.com">
-          nexhom-soporte@hotmail.com
+        <a className="text-primary underline" href="mailto:nexhab-soporte@hotmail.com">
+          nexhab-soporte@hotmail.com
         </a>
         .
       </p>

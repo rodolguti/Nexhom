@@ -10,9 +10,9 @@ import { COUNTRY_CODES, REMINDER_OPTIONS } from "@/lib/nexhom/types";
 export const Route = createFileRoute("/_authenticated/ajustes")({
   head: () => ({
     meta: [
-      { title: "Ajustes · NEXHOM" },
+      { title: "Ajustes · NEXHAB" },
       { name: "description", content: "Recordatorios, mensajes de WhatsApp y datos de prueba." },
-      { property: "og:title", content: "Ajustes · NEXHOM" },
+      { property: "og:title", content: "Ajustes · NEXHAB" },
       {
         property: "og:description",
         content: "Recordatorios, mensajes de WhatsApp y datos de prueba.",

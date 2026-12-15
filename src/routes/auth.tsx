@@ -6,10 +6,10 @@ import { supabase } from "@/lib/nexhom/supabase";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar · NEXHOM" },
-      { name: "description", content: "Crea tu cuenta de NEXHOM o inicia sesión." },
-      { property: "og:title", content: "Entrar · NEXHOM" },
-      { property: "og:description", content: "Crea tu cuenta de NEXHOM o inicia sesión." },
+      { title: "Entrar · NEXHAB" },
+      { name: "description", content: "Crea tu cuenta de NEXHAB o inicia sesión." },
+      { property: "og:title", content: "Entrar · NEXHAB" },
+      { property: "og:description", content: "Crea tu cuenta de NEXHAB o inicia sesión." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -42,12 +42,48 @@ function AuthPage() {
     "Usa mínimo 8 caracteres, una mayúscula, una minúscula, un número y un símbolo.";
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "recovery") setMode("recovery");
+    let disposed = false;
+    const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const tokenHash = params.get("token_hash") ?? hashParams.get("token_hash");
+    const authError =
+      params.get("error_description") ?? hashParams.get("error_description");
+
+    if (authError) {
+      toast.error("El enlace de recuperación venció o ya fue usado. Solicita uno nuevo.");
+      setMode("forgot");
+    } else if (tokenHash && (params.get("type") ?? hashParams.get("type")) === "recovery") {
+      void supabase.auth
+        .verifyOtp({ token_hash: tokenHash, type: "recovery" })
+        .then(({ error }) => {
+          if (disposed) return;
+          if (error) {
+            setMode("forgot");
+            toast.error("El enlace de recuperación venció o ya fue usado. Solicita uno nuevo.");
+          } else {
+            setMode("recovery");
+            window.history.replaceState({}, document.title, "/auth?mode=recovery");
+          }
+        });
+    } else if (params.get("mode") === "recovery") {
+      // The PKCE callback is usually exchanged automatically by the Supabase client.
+      void supabase.auth.getSession().then(({ data }) => {
+        if (disposed) return;
+        if (data.session) setMode("recovery");
+        else {
+          setMode("forgot");
+          toast.error("No pudimos validar el enlace. Solicita uno nuevo e inténtalo otra vez.");
+        }
+      });
+    }
 
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("recovery");
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      disposed = true;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -141,12 +177,12 @@ function AuthPage() {
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-background px-6 py-10">
       <img
         src="/nexhom-logo-light.jpeg"
-        alt="NEXHOM · Agenda comercial inmobiliaria"
+        alt="NEXHAB · Agenda comercial inmobiliaria"
         className="brand-logo-light mx-auto h-16 w-64 object-cover"
       />
       <img
         src="/nexhom-logo-dark.jpeg"
-        alt="NEXHOM · Agenda comercial inmobiliaria"
+        alt="NEXHAB · Agenda comercial inmobiliaria"
         className="brand-logo-dark mx-auto h-16 w-64 object-cover"
       />
       <p className="mt-3 text-center text-sm text-muted-foreground">

@@ -4,10 +4,11 @@ import {
   verifySignedSck,
   type HotmartPayload,
   HOTMART_PRODUCT_ID,
+  hotmartHottok,
 } from "../_shared/hotmart.ts";
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get("HOTMART_HOTTOK");
+  const secret = hotmartHottok();
   if (!secret) return new Response("Webhook configuration unavailable", { status: 500 });
   const supplied = req.headers.get("X-HOTMART-HOTTOK") ?? "";
   if (supplied !== secret) return new Response("Unauthorized", { status: 401 });

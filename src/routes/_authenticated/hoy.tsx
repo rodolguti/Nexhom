@@ -20,9 +20,9 @@ import { OWNER_CLIENT_TYPES } from "@/lib/nexhom/types";
 export const Route = createFileRoute("/_authenticated/hoy")({
   head: () => ({
     meta: [
-      { title: "Inicio · NEXHOM" },
-      { name: "description", content: "Menú principal y gestiones pendientes de NEXHOM." },
-      { property: "og:title", content: "Inicio · NEXHOM" },
+      { title: "Inicio · NEXHAB" },
+      { name: "description", content: "Menú principal y gestiones pendientes de NEXHAB." },
+      { property: "og:title", content: "Inicio · NEXHAB" },
       { property: "og:description", content: "Menú principal y gestiones pendientes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -144,7 +144,7 @@ function Today() {
           <div className="mx-auto grid size-20 place-items-center rounded-3xl bg-warning/15 text-warning-ink">
             <CalendarCheck2 className="size-10" />
           </div>
-          <h2 className="mt-6 font-display text-2xl font-bold">Bienvenido a NEXHOM</h2>
+          <h2 className="mt-6 font-display text-2xl font-bold">Bienvenido a NEXHAB</h2>
           <p className="mx-auto mt-2 max-w-xs text-muted-foreground">
             Tu agenda está vacía. Empieza registrando el primer número de un cliente.
           </p>

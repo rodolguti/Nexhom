@@ -310,7 +310,7 @@ export function reportSummary(rows: ReportRow[], f: ReportFilters): string {
   );
   const pending = rows.filter((r) => r["Fecha Próxima Gestión"]).length;
   const lines = [
-    `Reporte Comercial NEXHOM — ${new Date().toLocaleDateString("es-CO")}`,
+    `Reporte Comercial NEXHAB — ${new Date().toLocaleDateString("es-CO")}`,
     `Clientes: ${clients} · Registros: ${rows.length}`,
     ...[...byType].map(([k, v]) => `• ${k}: ${v}`),
     `Con próxima gestión programada: ${pending}`,

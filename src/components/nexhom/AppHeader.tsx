@@ -9,15 +9,15 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
       <div className="flex h-14 items-center justify-between px-4">
-        <Link to="/hoy" aria-label="NEXHOM inicio">
+        <Link to="/hoy" aria-label="NEXHAB inicio">
           <img
             src="/nexhom-logo-light.jpeg"
-            alt="NEXHOM · Agenda comercial inmobiliaria"
+            alt="NEXHAB · Agenda comercial inmobiliaria"
             className="brand-logo-light h-9 w-36 object-cover"
           />
           <img
             src="/nexhom-logo-dark.jpeg"
-            alt="NEXHOM · Agenda comercial inmobiliaria"
+            alt="NEXHAB · Agenda comercial inmobiliaria"
             className="brand-logo-dark h-9 w-36 object-cover"
           />
         </Link>
@@ -35,7 +35,7 @@ export function AppHeader() {
           to="/ajustes"
           className="block bg-warning px-4 py-2 text-center text-xs font-bold text-warning-foreground"
         >
-          Tu plan venció · Puedes consultar tus datos. Toca aquí para activar NEXHOM Pro.
+          Tu plan venció · Puedes consultar tus datos. Toca aquí para activar NEXHAB Pro.
         </Link>
       )}
     </header>

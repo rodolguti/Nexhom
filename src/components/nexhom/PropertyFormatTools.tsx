@@ -89,7 +89,7 @@ function description(property: OwnedProperty) {
 function documentHtml(contact: Contact, property: OwnedProperty, logoData: string) {
   const info = rows(contact, property);
   const body = escapeHtml(description(property)).replace(/\n/g, "<br>");
-  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:letter;margin:1.25cm}body{font-family:Arial,sans-serif;color:#111;font-size:10pt}img{width:175px;height:55px;object-fit:cover;object-position:center;margin:4px 0 18px}table{width:100%;border-collapse:collapse;table-layout:fixed}td{border:1px solid #111;padding:3px 5px;vertical-align:middle}td:first-child{width:43%;font-weight:bold;font-style:italic}.title{text-align:center;font-weight:bold;font-style:italic}.description{text-align:center;font-weight:bold;font-style:italic}.details{height:190px;vertical-align:top;white-space:normal}</style></head><body><img src="${logoData}" alt="NEXHOM"><table><tr><td colspan="2" class="title">INFORMACIÓN DE INMUEBLES PARA PUBLICAR</td></tr>${info.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value ?? "")}</td></tr>`).join("")}<tr><td colspan="2" class="description">Descripción detallada del inmueble:</td></tr><tr><td colspan="2" class="details">${body}</td></tr></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:letter;margin:1.25cm}body{font-family:Arial,sans-serif;color:#111;font-size:10pt}img{width:175px;height:55px;object-fit:cover;object-position:center;margin:4px 0 18px}table{width:100%;border-collapse:collapse;table-layout:fixed}td{border:1px solid #111;padding:3px 5px;vertical-align:middle}td:first-child{width:43%;font-weight:bold;font-style:italic}.title{text-align:center;font-weight:bold;font-style:italic}.description{text-align:center;font-weight:bold;font-style:italic}.details{height:190px;vertical-align:top;white-space:normal}</style></head><body><img src="${logoData}" alt="NEXHAB"><table><tr><td colspan="2" class="title">INFORMACIÓN DE INMUEBLES PARA PUBLICAR</td></tr>${info.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value ?? "")}</td></tr>`).join("")}<tr><td colspan="2" class="description">Descripción detallada del inmueble:</td></tr><tr><td colspan="2" class="details">${body}</td></tr></table></body></html>`;
 }
 
 export function PropertyFormatTools({
@@ -134,7 +134,7 @@ export function PropertyFormatTools({
     const file = await getFile();
     if (navigator.canShare?.({ files: [file] }) && navigator.share) {
       try {
-        await navigator.share({ files: [file], title: "Formato de inmueble NEXHOM" });
+        await navigator.share({ files: [file], title: "Formato de inmueble NEXHAB" });
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "AbortError"))
           toast.error("No se pudo compartir el archivo.");
@@ -180,7 +180,7 @@ export function PropertyFormatTools({
             <div className="mx-auto max-w-[8.5in] bg-white p-4 text-black shadow-sm sm:p-8">
               <img
                 src="/nexhom-logo-light.jpeg"
-                alt="NEXHOM"
+                alt="NEXHAB"
                 className="mb-4 h-12 w-44 object-cover object-center"
               />
               <table className="w-full border-collapse text-[11px] leading-tight">
@@ -238,7 +238,7 @@ export function PropertyFormatTools({
                 Compartir archivo
               </button>
               <a
-                href={`mailto:?subject=${encodeURIComponent("Formato de inmueble NEXHOM")}&body=${encodeURIComponent("Adjunta el archivo Word descargado con el formato del inmueble.")}`}
+                href={`mailto:?subject=${encodeURIComponent("Formato de inmueble NEXHAB")}&body=${encodeURIComponent("Adjunta el archivo Word descargado con el formato del inmueble.")}`}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-bold"
               >
                 <Mail className="size-4" />

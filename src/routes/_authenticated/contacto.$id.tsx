@@ -56,13 +56,13 @@ const colombiaNeighborhoodCatalog = colombiaNeighborhoods as Record<string, stri
 export const Route = createFileRoute("/_authenticated/contacto/$id")({
   head: () => ({
     meta: [
-      { title: "Ficha de contacto · NEXHOM" },
+      { title: "Ficha de contacto · NEXHAB" },
       {
         name: "description",
         content: "Datos, inmuebles, historial y próxima gestión del contacto.",
       },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Ficha de contacto · NEXHOM" },
+      { property: "og:title", content: "Ficha de contacto · NEXHAB" },
       {
         property: "og:description",
         content: "Datos, inmuebles, historial y próxima gestión del contacto.",

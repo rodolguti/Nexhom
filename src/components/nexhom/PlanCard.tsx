@@ -140,7 +140,7 @@ export function PlanCard() {
             ? "Plan vencido"
             : account.planStatus === "trial"
               ? `Prueba gratuita · ${days} día${days === 1 ? "" : "s"} restante${days === 1 ? "" : "s"}`
-              : `Plan ${account.plan ?? "NEXHOM"} activo`}
+              : `Plan ${account.plan ?? "NEXHAB"} activo`}
         </p>
         {account.planStatus === "trial" && account.trialStartedAt && account.trialEndsAt && (
           <p className="mt-1 text-sm">
@@ -248,8 +248,8 @@ export function PlanCard() {
         </p>
         <p className="text-muted-foreground">
           Soporte:{" "}
-          <a className="text-primary underline" href="mailto:nexhom-soporte@hotmail.com">
-            nexhom-soporte@hotmail.com
+          <a className="text-primary underline" href="mailto:nexhab-soporte@hotmail.com">
+            nexhab-soporte@hotmail.com
           </a>
         </p>
       </div>

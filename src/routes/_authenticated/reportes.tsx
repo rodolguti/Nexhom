@@ -25,9 +25,9 @@ import { formatCOP } from "@/lib/nexhom/rules";
 export const Route = createFileRoute("/_authenticated/reportes")({
   head: () => ({
     meta: [
-      { title: "Reportes · NEXHOM" },
+      { title: "Reportes · NEXHAB" },
       { name: "description", content: "Filtra tus clientes e inmuebles y exporta a Excel." },
-      { property: "og:title", content: "Reportes · NEXHOM" },
+      { property: "og:title", content: "Reportes · NEXHAB" },
       { property: "og:description", content: "Filtra tus clientes e inmuebles y exporta a Excel." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -70,11 +70,11 @@ function Reports() {
     ws["!cols"] = Object.keys(data[0] ?? {}).map((k) => ({ wch: Math.max(12, k.length + 2) }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Reporte");
-    XLSX.writeFile(wb, `Reporte_NEXHOM_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `Reporte_NEXHAB_${new Date().toISOString().slice(0, 10)}.xlsx`);
     toast.success("Excel descargado");
   };
 
-  const mailto = `mailto:?subject=${encodeURIComponent(`Reporte Comercial NEXHOM — ${dateStr}`)}&body=${encodeURIComponent(`${summary}\n\n(Adjunto el archivo Excel descargado desde NEXHOM.)`)}`;
+  const mailto = `mailto:?subject=${encodeURIComponent(`Reporte Comercial NEXHAB — ${dateStr}`)}&body=${encodeURIComponent(`${summary}\n\n(Adjunto el archivo Excel descargado desde NEXHAB.)`)}`;
   const wa = `https://wa.me/?text=${encodeURIComponent(summary)}`;
 
   return (

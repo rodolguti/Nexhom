@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offsets: [60, 15],
   defaultCountry: "57",
   waTemplatePorContactar:
-    "Hola, soy tu asesor inmobiliario de NEXHOM. ¿Tienes un minuto para hablar sobre tu inmueble?",
+    "Hola, soy tu asesor inmobiliario de NEXHAB. ¿Tienes un minuto para hablar sobre tu inmueble?",
   waTemplateActivo: "Hola {nombre}, te escribo para darle seguimiento a nuestra gestión.",
   theme: "light",
 };

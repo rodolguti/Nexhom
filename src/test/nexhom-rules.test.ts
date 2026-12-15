@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canSaveQuickCapture, dueReminders, normalizeProperty, parseStoredContact, validateOwnerProperty, waLink } from "@/lib/nexhom/rules";
 import { CLIENT_TYPES, CLIENT_TYPE_LABELS } from "@/lib/nexhom/types";
 
-describe("NEXHOM rules", () => {
+describe("NEXHAB rules", () => {
   it("builds a clean wa.me link", () => {
     expect(waLink("+57", "300 123-4567", "Hola")).toBe("https://wa.me/573001234567?text=Hola");
   });
@@ -61,7 +61,7 @@ const mk = (over: Partial<Contact>): Contact => ({
   status: "activo", linkedOwnerIds: [], logs: [], ...over,
 });
 
-describe("NEXHOM update rules", () => {
+describe("NEXHAB update rules", () => {
   it("detects duplicates in any of the 3 phones", () => {
     const a = mk({ id: "a", altPhones: [{ countryCode: "57", phone: "3105556677" }] });
     expect(findDuplicate([a], "57", "310 555 6677")?.id).toBe("a");

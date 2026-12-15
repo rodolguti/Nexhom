@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 export const HOTMART_PRODUCT_ID = "9258978";
-export const SUPPORT_EMAIL = "nexhom-soporte@hotmail.com";
+export const SUPPORT_EMAIL = "nexhab-soporte@hotmail.com";
 export const OFFERS = {
   bzc54gnv: { plan: "mensual", label: "Mensual", durationDays: 30 },
   "9c5mke93": { plan: "trimestral", label: "Trimestral", durationDays: 90 },
@@ -9,6 +9,11 @@ export const OFFERS = {
 } as const;
 
 export type HotmartPayload = Record<string, any>;
+
+// Accept the original dashboard secret name and the documented underscore name.
+export function hotmartHottok() {
+  return Deno.env.get("HOTMART_HOTTOK") ?? Deno.env.get("HOTMART-HOTTOK");
+}
 
 export function serviceClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
