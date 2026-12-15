@@ -17,6 +17,10 @@ function TermsPage() {
         abrir su información completa.
       </p>
       <p>
+        La oferta mensual de Hotmart incluye 25 días de prueba. Al terminar, Hotmart cobrará $ 18.900
+        COP por mes, salvo que canceles antes desde tu cuenta de Hotmart.
+      </p>
+      <p>
         Los pagos y la información de pago son procesados por Hotmart. Puedes cancelar tu
         suscripción desde tu cuenta de Hotmart, en{" "}
         <a

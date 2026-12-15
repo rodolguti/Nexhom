@@ -3,15 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 export const HOTMART_PRODUCT_ID = "9258978";
 export const SUPPORT_EMAIL = "nexhab-soporte@hotmail.com";
 export const OFFERS = {
-  bzc54gnv: { plan: "mensual", label: "Mensual", durationDays: 30 },
+  bzc54gnv: { plan: "mensual", label: "Mensual", durationDays: 30, trialDays: 25 },
   "9c5mke93": { plan: "trimestral", label: "Trimestral", durationDays: 90 },
   wmrikjhu: { plan: "anual", label: "Anual", durationDays: 365 },
-  hnaibcip: {
-    plan: "gratuito",
-    label: "Gratuito · prueba de pago",
-    durationDays: 30,
-    adminOnly: true,
-  },
 } as const;
 
 export type HotmartPayload = Record<string, any>;
@@ -99,15 +93,6 @@ export async function applyHotmartEvent(
   const offer = purchaseOffer(payload);
   const now = new Date();
 
-  if (offer && "adminOnly" in offer && offer.adminOnly) {
-    const { data: isAdmin, error } = await db.rpc("has_role", {
-      _user_id: accountId,
-      _role: "admin",
-    });
-    if (error) throw error;
-    if (!isAdmin) return "ignored_admin_only_offer";
-  }
-
   if (["PURCHASE_REFUNDED", "PURCHASE_CHARGEBACK", "PURCHASE_PROTEST"].includes(event)) {
     const { error } = await db
       .from("subscriptions")
@@ -162,12 +147,54 @@ export async function applyHotmartEvent(
   if (!["PURCHASE_APPROVED", "PURCHASE_COMPLETE", "PURCHASE_COMPLETED"].includes(event))
     return "stored_only";
   if (!offer) return "stored_unknown_offer";
-  if (Number(purchase?.price?.value ?? 0) === 0) return "stored_zero_value_no_hotmart_trial";
-
   const nextCharge = parseDate(
     payload?.data?.purchase?.date_next_charge ?? payload?.data?.subscription?.date_next_charge,
   );
   const approvedAt = parseDate(purchase?.approved_date ?? purchase?.date_approved) ?? now;
+  const rawPurchaseValue = purchase?.price?.value;
+  if (rawPurchaseValue == null || (typeof rawPurchaseValue === "string" && !rawPurchaseValue.trim()))
+    return "stored_missing_purchase_value";
+  const purchaseValue = Number(rawPurchaseValue);
+  if (!Number.isFinite(purchaseValue)) return "stored_missing_purchase_value";
+  if (purchaseValue <= 0) {
+    if (!offer.trialDays) return "stored_zero_value_no_trial";
+    const trialEndsAt =
+      nextCharge && nextCharge.getTime() > approvedAt.getTime()
+        ? nextCharge
+        : new Date(approvedAt.getTime() + offer.trialDays * 86_400_000);
+    const { data: current, error: readError } = await db
+      .from("subscriptions")
+      .select("hotmart_event_at")
+      .eq("user_id", accountId)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (
+      current?.hotmart_event_at &&
+      new Date(current.hotmart_event_at).getTime() > approvedAt.getTime()
+    )
+      return "ignored_older_trial_event";
+    const { error } = await db
+      .from("subscriptions")
+      .update({
+        plan: offer.plan,
+        status: "trial",
+        ends_at: trialEndsAt.toISOString(),
+        trial_started_at: approvedAt.toISOString(),
+        trial_ends_at: trialEndsAt.toISOString(),
+        first_charge_at: trialEndsAt.toISOString(),
+        paid_until: null,
+        hotmart_event_at: approvedAt.toISOString(),
+        hotmart_subscriber_code:
+          payload?.data?.subscription?.subscriber?.code ??
+          payload?.data?.subscription?.subscriber_code ??
+          null,
+        updated_at: now.toISOString(),
+      })
+      .eq("user_id", accountId);
+    if (error) throw error;
+    return `trial_${offer.plan}_activated`;
+  }
+
   const { data: current, error: readError } = await db
     .from("subscriptions")
     .select("first_charge_at, hotmart_event_at")

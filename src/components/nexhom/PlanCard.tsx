@@ -11,9 +11,16 @@ export const PLANS: Array<{
   price: string;
   period: string;
   recommended?: boolean;
-  adminOnly?: boolean;
+  trialDays?: number;
 }> = [
-  { id: "bzc54gnv", plan: "mensual", name: "Mensual", price: "$ 18.900 COP", period: "por mes" },
+  {
+    id: "bzc54gnv",
+    plan: "mensual",
+    name: "Mensual",
+    price: "$ 18.900 COP",
+    period: "por mes",
+    trialDays: 25,
+  },
   {
     id: "9c5mke93",
     plan: "trimestral",
@@ -28,14 +35,6 @@ export const PLANS: Array<{
     price: "$ 199.900 COP",
     period: "por año",
     recommended: true,
-  },
-  {
-    id: "hnaibcip",
-    plan: "gratuito",
-    name: "Gratuito · prueba de pago",
-    price: "$ 1 COP",
-    period: "pago único para pruebas",
-    adminOnly: true,
   },
 ] as const;
 
@@ -179,11 +178,11 @@ export function PlanCard() {
         Todos los planes incluyen contactos, inmuebles, gestiones e informes sin límite de uso.
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Prueba de 30 días desde la app. Los pagos se procesan en Hotmart. Los planes no incluyen una
-        prueba adicional.
+        La prueba inicial de la app dura 30 días. El plan mensual incluye además 25 días de prueba
+        gratis en Hotmart antes del primer cobro de $ 18.900 COP. Los pagos se procesan en Hotmart.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
-        {PLANS.filter((p) => !p.adminOnly || account.isAdmin).map((p) => {
+        {PLANS.map((p) => {
           const current = activePlan === p.plan;
           return (
             <article
@@ -201,12 +200,12 @@ export function PlanCard() {
               </p>
               <p className="mt-1 text-lg font-bold">{p.price}</p>
               <p className="text-xs text-muted-foreground">{p.period}</p>
-              {p.adminOnly && (
+              {p.trialDays && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Opción de prueba visible solo para administración. Al aprobarse, activa 30 días.
+                  {p.trialDays} días gratis; después continúa por {p.price} por mes.
                 </p>
               )}
-              {p.adminOnly || (!current && !activePlan) ? (
+              {!current && !activePlan ? (
                 <button
                   type="button"
                   disabled={!!busyPlan}
@@ -216,7 +215,7 @@ export function PlanCard() {
                   {busyPlan === p.id ? "Abriendo Hotmart…" : `Elegir ${p.name}`}
                 </button>
               ) : null}
-              {!p.adminOnly && !current && activePlan && (
+              {!current && activePlan && (
                 <p className="mt-3 text-xs text-muted-foreground">
                   Para cambiar, cancela el plan actual en Hotmart y elige otro cuando termine su
                   vigencia.
