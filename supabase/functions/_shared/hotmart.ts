@@ -6,6 +6,12 @@ export const OFFERS = {
   bzc54gnv: { plan: "mensual", label: "Mensual", durationDays: 30 },
   "9c5mke93": { plan: "trimestral", label: "Trimestral", durationDays: 90 },
   wmrikjhu: { plan: "anual", label: "Anual", durationDays: 365 },
+  hnaibcip: {
+    plan: "gratuito",
+    label: "Gratuito · prueba de pago",
+    durationDays: 30,
+    adminOnly: true,
+  },
 } as const;
 
 export type HotmartPayload = Record<string, any>;
@@ -92,6 +98,15 @@ export async function applyHotmartEvent(
   const transaction = String(purchase?.transaction ?? "");
   const offer = purchaseOffer(payload);
   const now = new Date();
+
+  if (offer && "adminOnly" in offer && offer.adminOnly) {
+    const { data: isAdmin, error } = await db.rpc("has_role", {
+      _user_id: accountId,
+      _role: "admin",
+    });
+    if (error) throw error;
+    if (!isAdmin) return "ignored_admin_only_offer";
+  }
 
   if (["PURCHASE_REFUNDED", "PURCHASE_CHARGEBACK", "PURCHASE_PROTEST"].includes(event)) {
     const { error } = await db

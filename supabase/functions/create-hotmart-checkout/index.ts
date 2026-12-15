@@ -24,6 +24,15 @@ Deno.serve(async (req) => {
     const { plan } = await req.json();
     if (!Object.hasOwn(OFFERS, plan))
       return Response.json({ error: "Plan no válido" }, { status: 400, headers: cors });
+    const offer = OFFERS[plan as keyof typeof OFFERS];
+    if ("adminOnly" in offer && offer.adminOnly) {
+      const { data: isAdmin, error: roleError } = await client.rpc("has_role", {
+        _user_id: user.id,
+        _role: "admin",
+      });
+      if (roleError || !isAdmin)
+        return Response.json({ error: "Plan no disponible" }, { status: 403, headers: cors });
+    }
     const secret = hotmartHottok();
     if (!secret)
       return Response.json(

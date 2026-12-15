@@ -11,6 +11,7 @@ export const PLANS: Array<{
   price: string;
   period: string;
   recommended?: boolean;
+  adminOnly?: boolean;
 }> = [
   { id: "bzc54gnv", plan: "mensual", name: "Mensual", price: "$ 18.900 COP", period: "por mes" },
   {
@@ -27,6 +28,14 @@ export const PLANS: Array<{
     price: "$ 199.900 COP",
     period: "por año",
     recommended: true,
+  },
+  {
+    id: "hnaibcip",
+    plan: "gratuito",
+    name: "Gratuito · prueba de pago",
+    price: "$ 1 COP",
+    period: "pago único para pruebas",
+    adminOnly: true,
   },
 ] as const;
 
@@ -174,7 +183,7 @@ export function PlanCard() {
         prueba adicional.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
-        {PLANS.map((p) => {
+        {PLANS.filter((p) => !p.adminOnly || account.isAdmin).map((p) => {
           const current = activePlan === p.plan;
           return (
             <article
@@ -192,7 +201,12 @@ export function PlanCard() {
               </p>
               <p className="mt-1 text-lg font-bold">{p.price}</p>
               <p className="text-xs text-muted-foreground">{p.period}</p>
-              {!current && !activePlan && (
+              {p.adminOnly && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Opción de prueba visible solo para administración. Al aprobarse, activa 30 días.
+                </p>
+              )}
+              {p.adminOnly || (!current && !activePlan) ? (
                 <button
                   type="button"
                   disabled={!!busyPlan}
@@ -201,8 +215,8 @@ export function PlanCard() {
                 >
                   {busyPlan === p.id ? "Abriendo Hotmart…" : `Elegir ${p.name}`}
                 </button>
-              )}
-              {!current && activePlan && (
+              ) : null}
+              {!p.adminOnly && !current && activePlan && (
                 <p className="mt-3 text-xs text-muted-foreground">
                   Para cambiar, cancela el plan actual en Hotmart y elige otro cuando termine su
                   vigencia.
