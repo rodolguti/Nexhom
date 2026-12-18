@@ -46,8 +46,7 @@ function AuthPage() {
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const tokenHash = params.get("token_hash") ?? hashParams.get("token_hash");
-    const authError =
-      params.get("error_description") ?? hashParams.get("error_description");
+    const authError = params.get("error_description") ?? hashParams.get("error_description");
 
     if (authError) {
       toast.error("El enlace de recuperación venció o ya fue usado. Solicita uno nuevo.");
@@ -79,6 +78,21 @@ function AuthPage() {
 
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("recovery");
+      if (event === "SIGNED_IN") {
+        const oauthPhone = sessionStorage.getItem("nexhab_oauth_phone");
+        if (oauthPhone) {
+          sessionStorage.removeItem("nexhab_oauth_phone");
+          queueMicrotask(async () => {
+            const { data: current } = await supabase.auth.getUser();
+            if (!current.user) return;
+            await supabase.auth.updateUser({ data: { whatsapp: oauthPhone } });
+            await supabase
+              .from("profiles")
+              .update({ whatsapp: oauthPhone })
+              .eq("id", current.user.id);
+          });
+        }
+      }
     });
     return () => {
       disposed = true;
@@ -133,8 +147,9 @@ function AuthPage() {
       return;
     }
     if (mode === "signup") {
-      if (!name.trim() || !wa.trim()) {
-        toast.error("Completa nombre y WhatsApp");
+      const waDigits = wa.replace(/\D/g, "");
+      if (!name.trim() || waDigits.length < 8 || waDigits.length > 15) {
+        toast.error("Completa el nombre y un WhatsApp válido (8 a 15 dígitos).");
         setBusy(false);
         return;
       }
@@ -155,6 +170,11 @@ function AuthPage() {
         );
         return;
       }
+      if (!data.session && data.user && data.user.identities?.length === 0) {
+        toast.error("Ese correo ya tiene cuenta. Inicia sesión o recupera tu contraseña.");
+        setMode("signin");
+        return;
+      }
       if (data.session) {
         toast.success("¡Bienvenido! Tienes 30 días de prueba gratis.");
         navigate({ to: "/hoy" });
@@ -171,6 +191,22 @@ function AuthPage() {
       }
       navigate({ to: "/hoy" });
     }
+  };
+
+  const oauth = async (provider: "google" | "facebook") => {
+    if (mode === "signup") {
+      const digits = wa.replace(/\D/g, "");
+      if (digits.length < 8 || digits.length > 15) {
+        toast.error("Ingresa un WhatsApp válido para crear la cuenta.");
+        return;
+      }
+      sessionStorage.setItem("nexhab_oauth_phone", wa.trim());
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth` },
+    });
+    if (error) toast.error("No se pudo iniciar con este proveedor. Revisa su configuración.");
   };
 
   return (
@@ -236,11 +272,16 @@ function AuthPage() {
                 Número de WhatsApp
                 <input
                   inputMode="tel"
+                  type="tel"
+                  required
                   className={`${input} mt-1`}
                   value={wa}
-                  onChange={(e) => setWa(e.target.value)}
+                  onChange={(e) => setWa(e.target.value.replace(/[^0-9+\s()-]/g, "").slice(0, 20))}
                   placeholder="+57 300 123 4567"
                 />
+                <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                  Obligatorio para configurar recordatorios.
+                </span>
               </label>
             )}
             <label className="block text-sm font-semibold">
@@ -378,6 +419,37 @@ function AuthPage() {
           </button>
         )}
       </form>
+      {(mode === "signup" || mode === "signin") && (
+        <div className="mt-4 space-y-2">
+          <p className="text-center text-sm text-muted-foreground">o continúa con</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => void oauth("google")}
+              className="h-12 rounded-xl border-2 border-[#D4AF37] font-semibold"
+            >
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={() => void oauth("facebook")}
+              className="h-12 rounded-xl border-2 border-[#D4AF37] font-semibold"
+            >
+              Facebook
+            </button>
+          </div>
+        </div>
+      )}
+      {mode === "signup" && (
+        <div className="mt-4 flex justify-center gap-4 text-sm font-semibold">
+          <a href="/terminos" className="text-primary underline">
+            Términos
+          </a>
+          <a href="/privacidad" className="text-primary underline">
+            Privacidad
+          </a>
+        </div>
+      )}
     </div>
   );
 }

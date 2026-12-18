@@ -82,7 +82,7 @@ function SettingsPage() {
               to="/admin"
               className="mt-3 flex h-10 items-center justify-center rounded-xl border-2 border-warning text-sm font-bold text-primary"
             >
-              Panel de administrador
+              Administrar negocio
             </Link>
           )}
         </section>
@@ -104,6 +104,31 @@ function SettingsPage() {
             checked={settings.theme === "dark"}
             onCheckedChange={(v) => void actions.updateSettings({ theme: v ? "dark" : "light" })}
           />
+        </div>
+      </Card>
+
+      <Card title="Soporte y documentos">
+        <a
+          href="https://wa.me/573156123974"
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-12 items-center justify-center rounded-xl border-2 border-[#D4AF37] bg-[#25D366] font-bold text-[#0F172A]"
+        >
+          ¿Necesitas ayuda? Escríbenos por WhatsApp
+        </a>
+        <div className="mt-3 flex gap-3 text-base font-semibold">
+          <Link
+            to="/terminos"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-xl border"
+          >
+            Términos
+          </Link>
+          <Link
+            to="/privacidad"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-xl border"
+          >
+            Privacidad
+          </Link>
         </div>
       </Card>
 

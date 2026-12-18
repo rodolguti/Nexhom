@@ -29,6 +29,15 @@ export function AppHeader() {
             Prueba: {days} día{days === 1 ? "" : "s"}
           </Link>
         )}
+        {account && (
+          <Link
+            to="/ajustes"
+            aria-label="Mi cuenta y perfil"
+            className="ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#D4AF37] bg-primary font-bold text-primary-foreground"
+          >
+            {(account.fullName || account.email || "U").trim().charAt(0).toLocaleUpperCase("es-CO")}
+          </Link>
+        )}
       </div>
       {account && !active && (
         <Link

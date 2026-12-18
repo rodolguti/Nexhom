@@ -8,3 +8,6 @@ verify_jwt = true
 
 [functions.claim-hotmart-purchase]
 verify_jwt = true
+
+[functions.admin-business]
+verify_jwt = true
