@@ -84,6 +84,11 @@
 
 :root {
   --radius: 0.75rem;
+  --brand-panel-bg: #1a2c4d;
+  --brand-panel-fg: #ffffff;
+  --brand-panel-muted: rgb(255 255 255 / 76%);
+  --brand-panel-soft: rgb(255 255 255 / 10%);
+  --brand-panel-border: rgb(255 255 255 / 25%);
   --surface: oklch(0.988 0.003 265);
   --success: oklch(0.76 0.19 150);
   --success-foreground: oklch(1 0 0);
@@ -126,6 +131,11 @@
 
 .dark {
   color-scheme: dark;
+  --brand-panel-bg: #ffffff;
+  --brand-panel-fg: #1a2c4d;
+  --brand-panel-muted: rgb(26 44 77 / 76%);
+  --brand-panel-soft: rgb(26 44 77 / 8%);
+  --brand-panel-border: rgb(26 44 77 / 22%);
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -192,6 +202,177 @@
     color: var(--primary-foreground);
     padding: 0.55rem 0.75rem;
   }
+
+  .home-header {
+    padding: 1.25rem 1rem 1rem;
+  }
+
+  .home-action-card {
+    display: flex;
+    min-height: 8.75rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    border: 1px solid var(--color-border);
+    border-radius: 1.15rem;
+    background: var(--color-card);
+    padding: 1rem;
+    text-align: left;
+    box-shadow: var(--shadow-card);
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  }
+
+  .home-action-card-primary {
+    border-color: #d4af37;
+    background: var(--brand-panel-bg);
+    color: var(--brand-panel-fg);
+    box-shadow: 0 8px 20px oklch(0.29 0.06 260 / 18%);
+  }
+
+  .home-action-card:hover,
+  .home-action-card:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 5px 14px oklch(0.29 0.06 260 / 12%);
+    transform: translateY(-1px);
+  }
+
+  .home-action-card-primary:hover,
+  .home-action-card-primary:focus-visible {
+    background: color-mix(in oklch, var(--brand-panel-bg) 92%, var(--brand-panel-fg));
+    color: var(--brand-panel-fg);
+  }
+
+  .home-action-icon {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid #d4af37;
+    border-radius: 0.9rem;
+    background: color-mix(in oklch, var(--color-primary) 7%, transparent);
+    color: var(--color-primary);
+  }
+
+  .home-action-card-primary .home-action-icon {
+    background: var(--brand-panel-soft);
+    color: #d4af37;
+  }
+
+  .agenda-board {
+    border: 1px solid #d4af37;
+    border-radius: 1.25rem;
+    background: var(--color-card);
+    padding: 0.85rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .agenda-stat {
+    display: flex;
+    min-height: 5.25rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    background: var(--color-background);
+    padding: 0.65rem;
+    text-align: left;
+    transition: border-color 160ms ease, transform 160ms ease;
+  }
+
+  .agenda-stat:hover,
+  .agenda-stat:focus-visible {
+    border-color: #d4af37;
+    transform: translateY(-1px);
+  }
+
+  .agenda-stat-count {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .contact-row-card {
+    display: grid;
+    grid-template-columns: 2.9rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1.2rem;
+    background: var(--color-card);
+    padding: 0.8rem;
+    box-shadow: var(--shadow-card);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .contact-row-card:hover,
+  .contact-row-card:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 4px 14px oklch(0.29 0.06 260 / 10%);
+  }
+
+  @media (max-width: 359px) {
+    .contact-row-card {
+      grid-template-columns: 2.75rem minmax(0, 1fr);
+      row-gap: 0.25rem;
+    }
+
+    .contact-row-card .contact-actions {
+      grid-column: 2;
+      justify-content: flex-end;
+    }
+  }
+
+  .contact-avatar {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid #d4af37;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--color-primary) 8%, var(--color-card));
+    color: var(--color-primary);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .contact-profile-hero {
+    border: 1px solid #d4af37;
+    border-radius: 1.25rem;
+    background: var(--brand-panel-bg);
+    color: var(--brand-panel-fg);
+    padding: 1rem;
+  }
+
+  .contact-profile-hero .contact-avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-width: 2px;
+    background: var(--brand-panel-soft);
+    color: var(--brand-panel-fg);
+  }
+
+  .contact-profile-hero a[aria-label="Llamar"] {
+    border-color: var(--brand-panel-border);
+    background: var(--brand-panel-soft);
+    color: var(--brand-panel-fg);
+  }
+
+  .brand-panel-muted { color: var(--brand-panel-muted); }
+  .contact-profile-divider { border-color: var(--brand-panel-border); }
+  .status-badge-inverse {
+    border-color: var(--brand-panel-border);
+    background: var(--brand-panel-soft);
+    color: var(--brand-panel-fg);
+  }
 }
 
 .page-heading {
@@ -234,4 +415,12 @@ a[href],
 button {
   outline: 1px solid #d4af37;
   outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-action-card,
+  .agenda-stat,
+  .contact-row-card {
+    transition: none;
+  }
 }

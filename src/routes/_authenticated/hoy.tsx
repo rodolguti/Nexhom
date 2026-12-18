@@ -8,6 +8,7 @@ import {
   Users,
   BarChart3,
   Settings,
+  ArrowUpRight,
 } from "lucide-react";
 import { useAppState } from "@/lib/nexhom/store";
 import { displayPhone, contactProperties } from "@/lib/nexhom/rules";
@@ -35,7 +36,7 @@ type Item = { c: Contact; logId: string; at: Date; detail: string };
 type View = "inicio" | "hoy" | "atrasadas" | "por_contactar";
 
 function Today() {
-  const { contacts } = useAppState();
+  const { contacts, account } = useAppState();
   const [view, setView] = useState<View>("inicio");
   const now = new Date();
   const start = new Date(now);
@@ -60,6 +61,10 @@ function Today() {
   const overdueContacts = new Set(overdue.map((item) => item.c.id)).size;
   const todayContacts = new Set(today.map((item) => item.c.id)).size;
   const pending = contacts.filter((c) => c.status !== "descartado" && c.logs.length === 0);
+  const activeCount = contacts.filter((c) => c.status === "activo").length;
+  const userName = account?.fullName.trim().split(/\s+/)[0];
+  const greeting =
+    now.getHours() < 12 ? "Buenos días" : now.getHours() < 19 ? "Buenas tardes" : "Buenas noches";
   const dateLabel = now.toLocaleDateString("es-CO", {
     weekday: "long",
     day: "numeric",
@@ -109,33 +114,72 @@ function Today() {
 
   return (
     <div>
-      <header className="border-b bg-surface px-5 pb-5 pt-5">
-        <h1 className="page-heading font-display text-3xl font-bold capitalize">{dateLabel}</h1>
+      <header className="home-header border-b bg-surface">
+        <p className="text-base font-semibold text-muted-foreground">
+          {greeting}
+          {userName ? `, ${userName}` : ""}
+        </p>
+        <h1 className="page-heading mt-2 font-display text-2xl font-bold capitalize">
+          {dateLabel}
+        </h1>
+        <p className="mt-2 text-base text-muted-foreground">Tu agenda comercial, clara y al día.</p>
       </header>
       <section className="grid grid-cols-2 gap-3 px-4 py-5" aria-label="Menú principal">
         <button
           type="button"
           onClick={openQuickCapture}
-          className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 text-left shadow-card"
+          className="home-action-card home-action-card-primary cursor-pointer"
         >
-          <Plus className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Captura rápida</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Registra un nuevo contacto</p>
+          <span className="home-action-icon">
+            <Plus className="size-6" />
+          </span>
+          <span className="mt-3 block w-full">
+            <span className="flex items-center justify-between gap-1 font-display text-base font-bold">
+              Captura rápida <ArrowUpRight className="size-4 shrink-0" />
+            </span>
+            <span className="brand-panel-muted mt-1 block text-base">
+              Registra un nuevo contacto
+            </span>
+          </span>
         </button>
-        <Link to="/directorio" className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 shadow-card">
-          <Users className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Directorio</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{contacts.length} contactos</p>
+        <Link to="/directorio" className="home-action-card">
+          <span className="home-action-icon">
+            <Users className="size-6" />
+          </span>
+          <span className="mt-3 block w-full">
+            <span className="flex items-center justify-between gap-1 font-display text-base font-bold">
+              Directorio <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+            </span>
+            <span className="mt-1 block text-base text-muted-foreground">
+              {contacts.length} contactos
+            </span>
+          </span>
         </Link>
-        <Link to="/reportes" className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 shadow-card">
-          <BarChart3 className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Reportes</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Filtra y exporta tu actividad</p>
+        <Link to="/reportes" className="home-action-card">
+          <span className="home-action-icon">
+            <BarChart3 className="size-6" />
+          </span>
+          <span className="mt-3 block w-full">
+            <span className="flex items-center justify-between gap-1 font-display text-base font-bold">
+              Reportes <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+            </span>
+            <span className="mt-1 block text-base text-muted-foreground">
+              Filtra y exporta tu actividad
+            </span>
+          </span>
         </Link>
-        <Link to="/ajustes" className="min-h-36 cursor-pointer rounded-2xl border bg-card p-4 shadow-card">
-          <Settings className="size-7 text-primary" />
-          <h2 className="mt-3 font-display text-lg font-bold">Ajustes</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Cuenta, tema y recordatorios</p>
+        <Link to="/ajustes" className="home-action-card">
+          <span className="home-action-icon">
+            <Settings className="size-6" />
+          </span>
+          <span className="mt-3 block w-full">
+            <span className="flex items-center justify-between gap-1 font-display text-base font-bold">
+              Ajustes <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+            </span>
+            <span className="mt-1 block text-base text-muted-foreground">
+              Cuenta, tema y recordatorios
+            </span>
+          </span>
         </Link>
       </section>
 
@@ -151,41 +195,44 @@ function Today() {
         </div>
       ) : null}
       <section className="space-y-3 px-4 pb-5" aria-label="Gestiones agendadas">
-        <h2 className="section-heading font-display font-bold">Gestiones Agendadas</h2>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => setView("hoy")}
-            className="min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card"
-          >
-            <span className="flex items-center gap-2 font-display text-2xl font-bold">
-              <CalendarCheck2 className="size-5 text-primary" />
-              {todayContacts}
-            </span>
-            <span className="text-sm text-muted-foreground">Hoy</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("por_contactar")}
-            className={`min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card ${overdue.length ? "border-warning" : ""}`}
-          >
-            <span className="flex items-center gap-2 font-display text-2xl font-bold">
-              <Users className="size-5 text-primary" />
-              {pending.length}
-            </span>
-            <span className="text-sm text-muted-foreground">Por contactar</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("atrasadas")}
-            className={`min-h-20 rounded-2xl border bg-card p-3 text-left shadow-card ${overdue.length ? "border-warning" : ""}`}
-          >
-            <span className="flex items-center gap-2 font-display text-2xl font-bold">
-              <AlertTriangle className="size-5 text-warning" />
-              {overdueContacts}
-            </span>
-            <span className="text-sm text-muted-foreground">Atrasadas</span>
-          </button>
+        <div className="agenda-board">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold">Gestiones agendadas</h2>
+              <p className="text-sm text-muted-foreground">El siguiente paso de tu cartera</p>
+            </div>
+            <CalendarCheck2 className="size-6 text-warning-ink" />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <button type="button" onClick={() => setView("hoy")} className="agenda-stat">
+              <span className="agenda-stat-count">
+                <CalendarCheck2 className="size-5 text-primary" />
+                {todayContacts}
+              </span>
+              <span className="text-base text-muted-foreground">Hoy</span>
+            </button>
+            <button type="button" onClick={() => setView("por_contactar")} className="agenda-stat">
+              <span className="agenda-stat-count">
+                <Users className="size-5 text-primary" />
+                {pending.length}
+              </span>
+              <span className="text-base text-muted-foreground">Por contactar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("atrasadas")}
+              className={`agenda-stat ${overdue.length ? "border-warning" : ""}`}
+            >
+              <span className="agenda-stat-count">
+                <AlertTriangle className="size-5 text-warning" />
+                {overdueContacts}
+              </span>
+              <span className="text-base text-muted-foreground">Atrasadas</span>
+            </button>
+          </div>
+          <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">
+            {activeCount} clientes activos · {contacts.length} contactos en total
+          </p>
         </div>
       </section>
     </div>

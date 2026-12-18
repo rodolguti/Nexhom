@@ -9,17 +9,23 @@ export function useWaText(c: Contact): string {
   return t.replace(/\{nombre\}/g, c.name ?? "").replace(/\s+,/g, ",");
 }
 
-export function PhoneActions({ contact, compact = false }: { contact: Contact; compact?: boolean }) {
+export function PhoneActions({
+  contact,
+  compact = false,
+}: {
+  contact: Contact;
+  compact?: boolean;
+}) {
   const text = useWaText(contact);
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="contact-actions flex shrink-0 items-center gap-2">
       <a
         href={telLink(contact.countryCode, contact.phone)}
         onClick={(e) => e.stopPropagation()}
         aria-label="Llamar"
-        className="grid size-10 place-items-center rounded-full border bg-card text-foreground"
+        className="grid size-11 place-items-center rounded-full border bg-card text-foreground"
       >
-        <Phone className="size-4" />
+        <Phone className="size-5" />
       </a>
       <a
         href={waLink(contact.countryCode, contact.phone, text)}
@@ -27,9 +33,9 @@ export function PhoneActions({ contact, compact = false }: { contact: Contact; c
         rel="noreferrer"
         onClick={(e) => e.stopPropagation()}
         aria-label="WhatsApp"
-        className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-success text-success-foreground ${compact ? "w-10 justify-center" : "px-4 text-sm font-semibold"}`}
+        className={`inline-flex h-11 items-center gap-1.5 rounded-full bg-success text-success-foreground ${compact ? "w-11 justify-center" : "px-4 text-base font-semibold"}`}
       >
-        <MessageCircle className="size-4" />
+        <MessageCircle className="size-5" />
         {!compact && "WhatsApp"}
       </a>
     </div>

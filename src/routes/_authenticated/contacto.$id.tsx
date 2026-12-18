@@ -42,7 +42,12 @@ import {
 } from "@/lib/nexhom/rules";
 import { PhoneActions, useWaText } from "@/components/nexhom/PhoneActions";
 import { PropertyFormatTools } from "@/components/nexhom/PropertyFormatTools";
-import { OwnerMiniCard, StatusBadge, TypeBadge } from "@/components/nexhom/ContactCard";
+import {
+  ContactAvatar,
+  OwnerMiniCard,
+  StatusBadge,
+  TypeBadge,
+} from "@/components/nexhom/ContactCard";
 import { Field, NumberField, TextField, inputCls } from "@/components/nexhom/fields";
 import { VoiceButton, appendText } from "@/components/nexhom/VoiceButton";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -257,24 +262,34 @@ function ContactDetail({ c, all }: { c: Contact; all: Contact[] }) {
           onClick={() =>
             window.history.length > 1 ? window.history.back() : navigate({ to: "/directorio" })
           }
-          className="-ml-1 mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground"
+          className="-ml-1 mb-3 inline-flex h-11 items-center gap-2 text-base font-semibold text-muted-foreground"
         >
           <ArrowLeft className="size-4" />
           Volver
         </button>
-        <h1 className="page-heading font-display text-2xl font-bold">
-          {c.name || displayPhone(c.countryCode, c.phone)}
-        </h1>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <StatusBadge c={c} />
-          <TypeBadge c={c} />
-        </div>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className="truncate font-mono text-sm text-muted-foreground">
-            {displayPhone(c.countryCode, c.phone)}
-          </p>
-          <PhoneActions contact={c} />
-        </div>
+        <section className="contact-profile-hero">
+          <div className="flex items-center gap-3">
+            <ContactAvatar name={c.name} />
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-display text-xl font-bold">
+                {c.name || displayPhone(c.countryCode, c.phone)}
+              </h1>
+              {c.name && (
+                <p className="brand-panel-muted mt-1 whitespace-nowrap font-mono text-base">
+                  {displayPhone(c.countryCode, c.phone)}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <StatusBadge c={c} inverse />
+            <TypeBadge c={c} inverse />
+          </div>
+          <div className="contact-profile-divider mt-4 flex items-center justify-between gap-3 border-t pt-3">
+            <span className="brand-panel-muted text-base font-semibold">Contacto</span>
+            <PhoneActions contact={c} />
+          </div>
+        </section>
       </div>
 
       <div className="space-y-4 px-4 pt-4">

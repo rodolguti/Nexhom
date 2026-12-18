@@ -42,18 +42,23 @@ function Directory() {
 
   return (
     <div>
-      <header className="sticky top-0 z-10 space-y-3 border-b bg-background/95 px-4 pb-3 pt-6 backdrop-blur">
-        <h1 className="page-heading font-display font-bold">Directorio</h1>
+      <header className="sticky top-0 z-10 space-y-3 border-b bg-background/95 px-4 pb-4 pt-5 backdrop-blur">
+        <div>
+          <h1 className="page-heading font-display font-bold">Directorio</h1>
+          <p className="mt-2 text-base text-muted-foreground">
+            Busca y retoma la conversación con tus clientes.
+          </p>
+        </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Nombre o Barrio"
-            className="h-11 w-full rounded-xl border bg-card pl-9 pr-3 outline-hidden focus:ring-2 focus:ring-ring"
+            className="h-12 w-full rounded-xl border bg-card pl-10 pr-3 text-base outline-hidden focus:ring-2 focus:ring-ring"
           />
         </div>
-        <label className="block text-sm font-semibold">
+        <label className="block text-base font-semibold">
           Filtrar por
           <select
             value={String(filter)}
@@ -63,7 +68,7 @@ function Directory() {
                 value === "todos" || value === "descartado" ? value : (Number(value) as ClientType),
               );
             }}
-            className="mt-1 h-11 w-full rounded-xl border bg-card px-3"
+            className="mt-1 h-12 w-full rounded-xl border bg-card px-3 text-base"
           >
             <option value="todos">Todos los contactos</option>
             <option value="descartado">Descartado</option>
@@ -77,8 +82,13 @@ function Directory() {
           </select>
         </label>
       </header>
-      <div className="space-y-2 px-4 py-4">
-        <p className="px-1 text-xs text-muted-foreground">{list.length} contacto(s)</p>
+      <div className="space-y-3 px-4 py-4">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <p className="text-base font-semibold">Contactos</p>
+          <span className="whitespace-nowrap rounded-full border border-[#D4AF37] bg-card px-3 py-1 text-sm font-semibold tabular-nums">
+            {list.length} resultados
+          </span>
+        </div>
         {list.map((c) => (
           <ContactCard key={c.id} c={c} />
         ))}

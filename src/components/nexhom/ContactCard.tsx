@@ -3,8 +3,28 @@ import type { Contact } from "@/lib/nexhom/types";
 import { CLIENT_TYPE_LABELS, OPERATION_LABELS, STATUS_LABELS } from "@/lib/nexhom/types";
 import { contactProperties, displayPhone, formatCOP } from "@/lib/nexhom/rules";
 import { PhoneActions } from "./PhoneActions";
+import { UserRound } from "lucide-react";
 
-export function StatusBadge({ c }: { c: Contact }) {
+export function ContactAvatar({ name }: { name?: string | undefined }) {
+  const words = name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const initials =
+    words.length > 1
+      ? `${words[0]?.[0] ?? ""}${words[words.length - 1]?.[0] ?? ""}`
+      : words[0]?.slice(0, 2);
+  return (
+    <span className="contact-avatar" aria-hidden="true">
+      {initials ? initials.toLocaleUpperCase("es-CO") : <UserRound className="size-5" />}
+    </span>
+  );
+}
+
+export function StatusBadge({ c, inverse = false }: { c: Contact; inverse?: boolean }) {
+  if (inverse)
+    return (
+      <span className="status-badge-inverse rounded-full border px-2.5 py-1 text-sm font-semibold">
+        {STATUS_LABELS[c.status]}
+      </span>
+    );
   const cls =
     c.status === "activo"
       ? "bg-primary/8 text-primary"
@@ -12,16 +32,22 @@ export function StatusBadge({ c }: { c: Contact }) {
         ? "bg-muted text-muted-foreground"
         : "bg-warning/15 text-warning-ink";
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>
+    <span className={`rounded-full px-2 py-1 text-sm font-semibold ${cls}`}>
       {STATUS_LABELS[c.status]}
     </span>
   );
 }
 
-export function TypeBadge({ c }: { c: Contact }) {
+export function TypeBadge({ c, inverse = false }: { c: Contact; inverse?: boolean }) {
   if (!c.clientType) return null;
+  if (inverse)
+    return (
+      <span className="status-badge-inverse inline-block rounded-full border border-[#D4AF37]/70 px-2.5 py-1 text-sm font-semibold">
+        T{c.clientType} · {CLIENT_TYPE_LABELS[c.clientType]}
+      </span>
+    );
   return (
-    <span className="inline-block rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning-ink">
+    <span className="inline-block rounded-full bg-warning/15 px-2 py-1 text-sm font-semibold text-warning-ink">
       T{c.clientType} · {CLIENT_TYPE_LABELS[c.clientType]}
     </span>
   );
@@ -30,26 +56,24 @@ export function TypeBadge({ c }: { c: Contact }) {
 export function ContactCard({ c }: { c: Contact }) {
   if (c.isRestricted)
     return (
-      <article className="rounded-2xl border bg-card p-4 shadow-card">
-        <p className="truncate font-semibold">{c.name || "Contacto sin nombre"}</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {c.status !== "por_contactar" && <StatusBadge c={c} />}
-          <TypeBadge c={c} />
+      <article className="contact-row-card">
+        <ContactAvatar name={c.name} />
+        <div className="min-w-0">
+          <p className="min-h-6 truncate font-semibold">{c.name ?? " "}</p>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {c.status !== "por_contactar" && <StatusBadge c={c} />}
+            <TypeBadge c={c} />
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">Activa un plan para abrir el detalle</p>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Activa un plan para consultar el detalle
-        </p>
       </article>
     );
   return (
-    <Link
-      to="/contacto/$id"
-      params={{ id: c.id }}
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4 shadow-card"
-    >
+    <Link to="/contacto/$id" params={{ id: c.id }} className="contact-row-card">
+      <ContactAvatar name={c.name} />
       <div className="min-w-0">
-        <p className="truncate font-semibold">{c.name ?? " "}</p>
-        <p className="font-mono text-xs text-muted-foreground">
+        <p className="min-h-6 truncate font-semibold">{c.name ?? " "}</p>
+        <p className="whitespace-nowrap font-mono text-sm text-muted-foreground">
           {displayPhone(c.countryCode, c.phone)}
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -57,10 +81,10 @@ export function ContactCard({ c }: { c: Contact }) {
           <TypeBadge c={c} />
         </div>
         {c.status === "descartado" && c.discardReason && (
-          <p className="mt-1 text-xs text-muted-foreground">Motivo: {c.discardReason}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Motivo: {c.discardReason}</p>
         )}
         {c.status === "por_contactar" && c.note && (
-          <p className="mt-1 truncate text-xs text-muted-foreground">{c.note}</p>
+          <p className="mt-1 truncate text-sm text-muted-foreground">{c.note}</p>
         )}
       </div>
       <PhoneActions contact={c} compact />
