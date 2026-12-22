@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/nexhom/supabase";
+import { Eye, EyeOff } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -165,13 +166,15 @@ function AuthPage() {
       if (error) {
         toast.error(
           error.message.includes("registered")
-            ? "Ese correo ya tiene cuenta. Inicia sesión."
+            ? "Este correo ya está asociado a una cuenta. Ingresa con ese correo y tu clave."
             : error.message,
         );
         return;
       }
       if (!data.session && data.user && data.user.identities?.length === 0) {
-        toast.error("Ese correo ya tiene cuenta. Inicia sesión o recupera tu contraseña.");
+        toast.error(
+          "Este correo ya está asociado a una cuenta. Ingresa con ese correo y tu clave.",
+        );
         setMode("signin");
         return;
       }
@@ -301,7 +304,7 @@ function AuthPage() {
                   onClick={() => setShowPw(!showPw)}
                   className="shrink-0 rounded-xl border px-3 text-xs font-semibold"
                 >
-                  {showPw ? "Ocultar" : "Mostrar"}
+                  {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
               {mode === "signup" && (
@@ -361,7 +364,7 @@ function AuthPage() {
                   onClick={() => setShowPw(!showPw)}
                   className="shrink-0 rounded-xl border px-3 text-xs font-semibold"
                 >
-                  {showPw ? "Ocultar" : "Mostrar"}
+                  {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
               <span className="mt-1 block text-xs font-normal text-muted-foreground">
@@ -385,7 +388,7 @@ function AuthPage() {
                   onClick={() => setShowConfirmPw(!showConfirmPw)}
                   className="shrink-0 rounded-xl border px-3 text-xs font-semibold"
                 >
-                  {showConfirmPw ? "Ocultar" : "Mostrar"}
+                  {showConfirmPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
             </label>

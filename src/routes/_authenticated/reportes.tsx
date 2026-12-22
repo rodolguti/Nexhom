@@ -101,7 +101,7 @@ function Reports() {
           </select>
         </label>
         <label className="text-xs font-semibold">
-          Propósito
+          Tipo de operación
           <select
             className={`${sel} mt-1`}
             value={f.operation}
@@ -131,7 +131,7 @@ function Reports() {
           </select>
         </label>
         <label className="col-span-2 text-xs font-semibold">
-          Barrio / Zona
+          Barrio
           <input
             className={`${sel} mt-1`}
             value={f.zone}
