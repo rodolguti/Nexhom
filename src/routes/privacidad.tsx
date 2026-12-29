@@ -8,8 +8,8 @@ function PrivacyPage() {
       <h1 className="page-heading text-2xl font-bold">Política de Privacidad – NEXHAB</h1>
       <p>
         En NEXHAB tratamos la información necesaria para ofrecer una agenda comercial inmobiliaria.
-        Recopilamos tu nombre y correo electrónico, y, cuando inicias sesión con Google, Facebook o
-        Apple, podemos recibir también tu foto de perfil y la información básica que el proveedor
+        Recopilamos tu nombre y correo electrónico y, cuando inicias sesión con Google, podemos
+        recibir también tu foto de perfil y la información básica que el proveedor
         autorice compartir. Además, recopilamos los datos comerciales que ingresas en tu agenda,
         como contactos, teléfonos, notas, inmuebles, gestiones y preferencias.
       </p>
@@ -21,8 +21,8 @@ function PrivacyPage() {
       </p>
       <h2 className="text-lg font-semibold">Servicios de terceros</h2>
       <p>
-        NEXHAB utiliza Supabase para autenticación y almacenamiento de datos, y puede utilizar Google,
-        Facebook y Apple como proveedores de inicio de sesión. Resend se utiliza para el envío de
+        NEXHAB utiliza Supabase para autenticación y almacenamiento de datos, y Google como proveedor
+        de inicio de sesión. Resend se utiliza para el envío de
         correos electrónicos del servicio. Cada proveedor procesa información de acuerdo con sus
         propias condiciones y políticas de privacidad.
       </p>

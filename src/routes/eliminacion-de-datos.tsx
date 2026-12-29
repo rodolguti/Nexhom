@@ -8,7 +8,7 @@ function DataDeletionPage() {
       <h1 className="page-heading text-2xl font-bold">Eliminación de Datos de Usuario – NEXHAB</h1>
       <p>
         Puedes pedir que eliminemos tu cuenta NEXHAB y todos los datos personales asociados, incluidos
-        los datos básicos recibidos al iniciar sesión con Facebook, Google o Apple y la información
+        los datos básicos recibidos al iniciar sesión con Google y la información
         que hayas guardado en tu agenda inmobiliaria.
       </p>
       <h2 className="text-lg font-semibold">Cómo solicitar la eliminación</h2>

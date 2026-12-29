@@ -196,7 +196,7 @@ function AuthPage() {
     }
   };
 
-  const oauth = async (provider: "google" | "facebook") => {
+  const oauth = async (provider: "google") => {
     if (mode === "signup") {
       const digits = wa.replace(/\D/g, "");
       if (digits.length < 8 || digits.length > 15) {
@@ -425,20 +425,13 @@ function AuthPage() {
       {(mode === "signup" || mode === "signin") && (
         <div className="mt-4 space-y-2">
           <p className="text-center text-sm text-muted-foreground">o continúa con</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
               onClick={() => void oauth("google")}
               className="h-12 rounded-xl border-2 border-[#D4AF37] font-semibold"
             >
               Google
-            </button>
-            <button
-              type="button"
-              onClick={() => void oauth("facebook")}
-              className="h-12 rounded-xl border-2 border-[#D4AF37] font-semibold"
-            >
-              Facebook
             </button>
           </div>
         </div>
