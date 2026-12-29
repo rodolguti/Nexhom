@@ -26,6 +26,7 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     flowType: "pkce",
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true,
+    // Auth callbacks are exchanged explicitly by /auth so routing waits for the session.
+    detectSessionInUrl: false,
   },
 });

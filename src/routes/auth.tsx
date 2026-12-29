@@ -46,10 +46,25 @@ function AuthPage() {
     let disposed = false;
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const oauthCode = params.get("code");
     const tokenHash = params.get("token_hash") ?? hashParams.get("token_hash");
     const authError = params.get("error_description") ?? hashParams.get("error_description");
 
-    if (authError) {
+    if (oauthCode) {
+      // Finish the PKCE callback before route guards or UI navigation check the session.
+      void supabase.auth.exchangeCodeForSession(oauthCode).then(({ data, error }) => {
+        if (disposed) return;
+        if (error || !data.session) {
+          toast.error("No pudimos completar el acceso con Google. Vuelve a intentarlo.");
+          window.history.replaceState({}, document.title, "/auth");
+          return;
+        }
+        const isRecovery = params.get("mode") === "recovery";
+        window.history.replaceState({}, document.title, isRecovery ? "/auth?mode=recovery" : "/auth");
+        if (isRecovery) setMode("recovery");
+        else navigate({ to: "/hoy" });
+      });
+    } else if (authError) {
       toast.error("El enlace de recuperación venció o ya fue usado. Solicita uno nuevo.");
       setMode("forgot");
     } else if (tokenHash && (params.get("type") ?? hashParams.get("type")) === "recovery") {
@@ -99,7 +114,7 @@ function AuthPage() {
       disposed = true;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [navigate]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
