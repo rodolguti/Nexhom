@@ -443,13 +443,16 @@ function AuthPage() {
           </div>
         </div>
       )}
-      {mode === "signup" && (
-        <div className="mt-4 flex justify-center gap-4 text-sm font-semibold">
+      {(mode === "signup" || mode === "signin") && (
+        <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-semibold">
           <a href="/terminos" className="text-primary underline">
             Términos
           </a>
           <a href="/privacidad" className="text-primary underline">
-            Privacidad
+            Política de privacidad
+          </a>
+          <a href="/eliminacion-de-datos" className="text-primary underline">
+            Eliminación de datos
           </a>
         </div>
       )}
